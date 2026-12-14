@@ -1,0 +1,4536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyKos | Cari, Bandingkan, dan Booking Kos Indonesia</title>
+<meta name="description" content="MyKos membantu mahasiswa dan perantau Indonesia mencari, membandingkan, menyimpan favorit, dan memesan kamar kos secara jelas dari satu tempat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+  Design Read:
+  Membaca ini sebagai: aplikasi web pencarian, perbandingan, dan booking kos dua sisi
+  untuk mahasiswa dan perantau Indonesia, dengan bahasa visual lokal yang hangat dan tenang,
+  dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+
+  Identitas & alasan keputusan utama:
+  - Warna: hijau pinus tua + krem hangat mengingatkan pada hunian tropis yang tenang;
+    aksen bata terakota (#c7431f, kontras 4.94:1 dg putih) dipakai hemat untuk aksi utama dan logo.
+  - Font: Plus Jakarta Sans, dirancang di Indonesia, humanis dan jernih untuk angka harga.
+  - Jarak: kelipatan 8 (8, 16, 24, 32, 40, 48, 72) dengan lebar maksimum 1160px.
+  - Radius: 10px (tombol/input), 16px (kartu), 20px (panel/dialog); pil khusus chip dan lencana status.
+  - Bayangan: hanya untuk elemen melayang (panel pencarian, dialog, bilah bawah HP, toast).
+*/
+
+:root {
+  --ink: #1c2a27;
+  --ink-soft: #4e5e59;
+  --pine: #0e4f4a;
+  --pine-dark: #09322f;
+  --pine-tint: #e7efec;
+  --cream: #faf7f1;
+  --cream-alt: #f1ebdf;
+  --paper: #ffffff;
+  --line: #e4ddd0;
+  --line-ui: #8d8474;
+  --accent: #c7431f;
+  --accent-dark: #a63416;
+  --accent-soft: #fdeee8;
+  --accent-ink: #8f2c11;
+  --gold: #875c15;
+  --error: #9c2219;
+  --error-bg: #fdf0ef;
+  --radius-s: 10px;
+  --radius-m: 16px;
+  --radius-l: 20px;
+  --shadow-float: 0 12px 32px rgba(28, 42, 39, 0.10);
+  --shadow-dialog: 0 24px 56px rgba(9, 50, 47, 0.24);
+  --shadow-nav: 0 -6px 20px rgba(28, 42, 39, 0.08);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--cream);
+  line-height: 1.55;
+  font-size: 16px;
+  overflow-x: clip;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Base interaction affordances (R-39 & R-32) */
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[role="tab"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--pine);
+  outline-offset: 2px;
+}
+
+.owner-banner :focus-visible,
+.site-footer :focus-visible {
+  outline-color: #ffffff;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  background: var(--pine-dark);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 12px 18px;
+  border-radius: var(--radius-s);
+  z-index: 100;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wrap {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+h2 {
+  font-size: 30px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.section {
+  padding: 72px 0;
+  scroll-margin-top: 84px;
+}
+
+.section-alt {
+  background: var(--cream-alt);
+}
+
+.section-sub {
+  color: var(--ink-soft);
+  max-width: 640px;
+  font-size: 16px;
+}
+
+/* Status banner (storage fallback notice) */
+.storage-banner {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-bottom: 1px solid #e9c5b8;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--cream);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 70px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--pine);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.logo span {
+  color: var(--accent);
+}
+
+.logo-light {
+  color: #ffffff;
+}
+
+.logo-light span {
+  color: #ff9c7e;
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 10px 14px;
+  min-height: 44px;
+  border-radius: var(--radius-s);
+  transition: background-color 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.nav-btn:hover {
+  background: var(--cream-alt);
+  color: var(--pine);
+}
+
+.nav-btn[aria-current="page"] {
+  background: var(--pine-tint);
+  color: var(--pine);
+  border-color: #b7cfc7;
+}
+
+.nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--pine);
+  color: #ffffff;
+}
+
+.nav-count[hidden] {
+  display: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobile-page-label {
+  display: none;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pine);
+  background: var(--pine-tint);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px solid transparent;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+  min-height: 44px;
+  padding: 11px 20px;
+  border-radius: var(--radius-s);
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.14s var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.btn-dark {
+  background: var(--pine);
+  color: #ffffff;
+}
+
+.btn-dark:hover:not(:disabled) {
+  background: var(--pine-dark);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--pine);
+  border-color: var(--pine);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--pine-tint);
+}
+
+.btn-subtle {
+  background: var(--cream-alt);
+  color: var(--ink);
+  border-color: var(--line-ui);
+}
+
+.btn-subtle:hover:not(:disabled) {
+  background: #e7decb;
+  border-color: var(--pine);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--error);
+  border-color: var(--error);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--error-bg);
+}
+
+.btn-sm {
+  font-size: 14px;
+  padding: 9px 14px;
+}
+
+/* Views (SPA) */
+.app-view[hidden] {
+  display: none;
+}
+
+.app-view {
+  animation: viewEnter 0.24s var(--ease) both;
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hero */
+.hero {
+  padding: 48px 0 0;
+  background: var(--cream);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.06fr 0.94fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.hero h1 {
+  font-size: clamp(32px, 4.1vw, 42px);
+  font-weight: 800;
+  margin-bottom: 16px;
+}
+
+.hero-sub {
+  font-size: 18px;
+  color: var(--ink-soft);
+  margin-bottom: 24px;
+  max-width: 540px;
+}
+
+.hero-points {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  max-width: 540px;
+}
+
+.hero-points li {
+  padding-left: 24px;
+  position: relative;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
+.hero-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pine);
+}
+
+.hero-photo {
+  margin: 0;
+}
+
+.hero-photo img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--line);
+}
+
+.hero-photo figcaption {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin-top: 8px;
+}
+
+/* Search Panel (Focal Point) */
+.search-panel {
+  margin-top: 40px;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-float);
+  padding: 24px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1.45fr 1fr 1.15fr 0.9fr auto;
+  align-items: end;
+}
+
+.field {
+  min-width: 0;
+}
+
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.field input,
+.field select,
+.field textarea,
+.sort-box select {
+  width: 100%;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line-ui);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  transition: border-color 0.15s var(--ease);
+}
+
+.field textarea {
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.field input:hover,
+.field select:hover,
+.field textarea:hover,
+.sort-box select:hover {
+  border-color: var(--pine);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.sort-box select:focus {
+  border-color: var(--pine);
+}
+
+.search-btn {
+  min-height: 46px;
+  padding: 11px 24px;
+  white-space: nowrap;
+}
+
+/* Catalog Section */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.sort-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sort-box label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.sort-box select {
+  width: auto;
+  min-width: 196px;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+
+.chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-ui);
+  background: var(--paper);
+  color: var(--ink);
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.chip svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.chip:hover {
+  border-color: var(--pine);
+  color: var(--pine);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: #ffffff;
+}
+
+.reset-inline {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pine);
+  background: transparent;
+  border: 1.5px solid var(--pine);
+  border-radius: var(--radius-s);
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.reset-inline:hover {
+  background: var(--pine-tint);
+}
+
+.reset-inline[hidden] {
+  display: none;
+}
+
+/* Loading state */
+.loading-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  margin-bottom: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pine);
+}
+
+.loading-bar[hidden] {
+  display: none;
+}
+
+/* Kos Cards Grid */
+.kos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.kos-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.kos-card:hover {
+  border-color: #b7c8c2;
+  transform: translateY(-2px);
+}
+
+.kos-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--cream-alt);
+  overflow: hidden;
+}
+
+.kos-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.badge-promo {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border: 1px solid #e4b6a6;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+  max-width: calc(100% - 76px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fav-btn {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), transform 0.14s var(--ease);
+}
+
+.fav-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.fav-btn:active {
+  transform: scale(0.95);
+}
+
+.fav-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.fav-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.kos-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.kos-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.kos-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.kos-loc {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+}
+
+.badge-tipe {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--pine-tint);
+  color: var(--pine);
+}
+
+.badge-tipe.putri {
+  background: #f5ebe4;
+  color: #7c351c;
+}
+
+.badge-tipe.putra {
+  background: #e7efec;
+  color: var(--pine);
+}
+
+.badge-tipe.campur {
+  background: #eeece3;
+  color: #3f4638;
+}
+
+.kos-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.kos-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.kos-rating span {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.kos-new-tag {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--pine);
+}
+
+.kos-avail {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--pine);
+}
+
+.kos-avail.low {
+  color: var(--accent-ink);
+}
+
+.kos-avail.full {
+  color: var(--error);
+}
+
+.kos-fac-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 2px;
+}
+
+.kos-fac-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.kos-fac-item svg {
+  width: 15px;
+  height: 15px;
+  color: var(--pine);
+  flex-shrink: 0;
+}
+
+.kos-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+}
+
+.kos-price-old {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.kos-price strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  display: block;
+  line-height: 1.15;
+}
+
+.kos-price .unit {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+/* Empty State */
+.empty-state {
+  background: var(--paper);
+  border: 1.5px dashed var(--line-ui);
+  border-radius: var(--radius-m);
+  padding: 40px 24px;
+  text-align: center;
+  max-width: 640px;
+  margin: 16px auto 0;
+}
+
+.empty-state[hidden] {
+  display: none;
+}
+
+.empty-state h3 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  color: var(--ink-soft);
+  margin-bottom: 20px;
+  font-size: 15.5px;
+}
+
+/* Area Populer (Asymmetric editorial rhythm) */
+.area-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 48px;
+  align-items: start;
+}
+
+.area-list {
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.area-list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.area-list button {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  min-height: 54px;
+  padding: 16px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 16px;
+  border-radius: var(--radius-s);
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.area-list button span {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--pine);
+  white-space: nowrap;
+}
+
+.area-list button:hover {
+  background: var(--cream-alt);
+  color: var(--pine);
+}
+
+/* Cara Booking (4 Steps) */
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.steps li {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 24px;
+}
+
+.step-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--pine);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+
+.steps h3 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.steps p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+/* FAQ */
+.faq-wrap {
+  max-width: 760px;
+}
+
+.faq-wrap details {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 18px 20px;
+  margin-top: 12px;
+}
+
+.faq-wrap summary {
+  font-weight: 700;
+  font-size: 16px;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 32px;
+}
+
+.faq-wrap summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-wrap summary::after {
+  content: "+";
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--pine);
+  flex-shrink: 0;
+}
+
+.faq-wrap details[open] summary::after {
+  content: "-";
+}
+
+.faq-wrap details p {
+  color: var(--ink-soft);
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+/* Sub-page headers (Favorit, Booking Saya, Pemilik) */
+.page-banner {
+  padding: 40px 0 32px;
+  border-bottom: 1px solid var(--line);
+  background: var(--cream);
+}
+
+.page-banner h1,
+.page-banner h2 {
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.page-section {
+  padding: 40px 0 72px;
+}
+
+/* Booking Saya Cards */
+.booking-list {
+  display: grid;
+  gap: 20px;
+}
+
+.booking-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+.booking-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.booking-code-block .label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.booking-code {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--pine);
+  letter-spacing: 0.02em;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--pine-tint);
+  color: var(--pine);
+}
+
+.status-pill.cancelled {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
+.booking-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.booking-kv span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.booking-kv strong {
+  display: block;
+  font-size: 15.5px;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.booking-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.booking-total span {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.booking-total strong {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.booking-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Panel Pemilik */
+.owner-banner {
+  background: var(--pine-dark);
+  color: #eef4f1;
+  padding: 48px 0;
+}
+
+.owner-banner h2 {
+  color: #ffffff;
+  font-size: clamp(26px, 3.2vw, 34px);
+}
+
+.owner-banner p {
+  color: #d7e4df;
+  max-width: 620px;
+  margin-top: 8px;
+}
+
+.owner-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.owner-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  padding: 28px;
+}
+
+.owner-card h3 {
+  font-size: 21px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.owner-card .sub {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin-bottom: 24px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-grid .full {
+  grid-column: 1 / -1;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.check-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line-ui);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.check-chip:has(input:checked) {
+  border-color: var(--pine);
+  background: var(--pine-tint);
+  color: var(--pine);
+}
+
+.check-chip input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pine);
+}
+
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 46px;
+  border: 1.5px solid var(--line-ui);
+  border-radius: var(--radius-s);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.theme-option:has(input:checked) {
+  border-color: var(--pine);
+  background: var(--pine-tint);
+  color: var(--pine);
+}
+
+.theme-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pine);
+}
+
+.theme-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(28, 42, 39, 0.2);
+  flex-shrink: 0;
+}
+
+.owner-preview {
+  margin-top: 12px;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.owner-preview img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.form-error {
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.form-feedback {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-s);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.form-feedback[hidden] {
+  display: none;
+}
+
+.form-feedback.ok {
+  background: var(--pine-tint);
+  color: var(--pine);
+  border: 1px solid #b3cbc3;
+}
+
+.form-feedback.err {
+  background: var(--error-bg);
+  color: var(--error);
+  border: 1px solid #e7b9b5;
+}
+
+.form-note {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.owner-listings {
+  display: grid;
+  gap: 16px;
+}
+
+.owner-item {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  background: var(--cream);
+}
+
+.owner-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.owner-item h4 {
+  font-size: 16.5px;
+  font-weight: 800;
+}
+
+.owner-item p {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.owner-item-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stock-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stock-stepper button {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-s);
+  border: 1.5px solid var(--line-ui);
+  background: var(--paper);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.stock-stepper button:hover {
+  border-color: var(--pine);
+  color: var(--pine);
+}
+
+.stock-stepper span {
+  font-size: 14.5px;
+  font-weight: 700;
+  min-width: 90px;
+  text-align: center;
+}
+
+/* Detail & Booking Native Dialog */
+.kos-dialog {
+  border: 0;
+  border-radius: var(--radius-l);
+  padding: 0;
+  width: min(920px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+}
+
+.kos-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: dialogIn 0.2s var(--ease) both;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.kos-dialog::backdrop {
+  background: rgba(9, 32, 29, 0.58);
+}
+
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  flex-shrink: 0;
+}
+
+.dialog-head-title h2 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.dialog-head-title p {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.dialog-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dialog-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-ui);
+  background: var(--cream);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dialog-icon-btn:hover {
+  border-color: var(--pine);
+  color: var(--pine);
+}
+
+.dialog-icon-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.dialog-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.dialog-scroll {
+  overflow-y: auto;
+  padding: 24px;
+  display: grid;
+  gap: 24px;
+}
+
+.detail-top-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.gallery-main {
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--cream-alt);
+}
+
+.gallery-main img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.gallery-caption {
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--cream);
+  border-top: 1px solid var(--line);
+}
+
+.gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.thumb-btn {
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  background: var(--paper);
+  text-align: left;
+}
+
+.thumb-btn img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.thumb-btn span {
+  display: block;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thumb-btn[aria-pressed="true"] {
+  border-color: var(--pine);
+}
+
+.thumb-btn[aria-pressed="true"] span {
+  background: var(--pine-tint);
+  color: var(--pine);
+}
+
+.detail-summary-box {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.detail-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.promo-inline {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border: 1px solid #e4b6a6;
+}
+
+.detail-block h3 {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.room-type-list {
+  display: grid;
+  gap: 10px;
+}
+
+.room-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line-ui);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  text-align: left;
+  width: 100%;
+  font: inherit;
+}
+
+.room-option:hover {
+  border-color: var(--pine);
+}
+
+.room-option[aria-pressed="true"] {
+  border-color: var(--pine);
+  background: var(--pine-tint);
+}
+
+.room-option strong {
+  display: block;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
+.room-option small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.room-option .room-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--pine);
+  white-space: nowrap;
+}
+
+.detail-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.fac-detail-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fac-detail-grid li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.fac-detail-grid svg {
+  width: 18px;
+  height: 18px;
+  color: var(--pine);
+  flex-shrink: 0;
+}
+
+.rules-box {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.rules-box ul {
+  margin-top: 10px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  color: var(--ink-soft);
+}
+
+.map-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--cream);
+}
+
+.map-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.map-landmarks {
+  padding: 12px 16px;
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+}
+
+.map-landmarks strong {
+  color: var(--ink);
+}
+
+/* Integrated Booking Panel inside Dialog */
+.booking-box {
+  background: var(--cream);
+  border: 1.5px solid var(--pine);
+  border-radius: var(--radius-m);
+  padding: 22px;
+  display: grid;
+  gap: 18px;
+}
+
+.booking-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.booking-box-head h3 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.calc-summary {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.calc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.calc-row.discount {
+  color: var(--pine);
+  font-weight: 700;
+}
+
+.calc-row.total {
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 800;
+  align-items: baseline;
+}
+
+.calc-row.total strong {
+  font-size: 22px;
+}
+
+.voucher-box {
+  background: var(--pine-tint);
+  border: 1.5px solid var(--pine);
+  border-radius: var(--radius-m);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.voucher-box[hidden] {
+  display: none;
+}
+
+.voucher-code-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--paper);
+  padding: 14px 16px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+}
+
+.voucher-code-row strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--pine);
+  letter-spacing: 0.03em;
+}
+
+/* Footer */
+.site-footer {
+  background: #0b2724;
+  color: #d7e4df;
+  padding: 56px 0 0;
+  margin-top: auto;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 40px;
+  padding-bottom: 40px;
+}
+
+.footer-grid p {
+  max-width: 440px;
+  margin-top: 12px;
+  font-size: 15px;
+  color: #d7e4df;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-links button {
+  background: none;
+  border: 0;
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  padding: 8px 0;
+  min-height: 44px;
+}
+
+.footer-links button:hover {
+  text-decoration: underline;
+}
+
+.footer-base {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 20px 20px;
+  font-size: 13.5px;
+  color: #c9d8d3;
+}
+
+/* Mobile Bottom Navigation (<= 760px) */
+.mobile-bottom-nav {
+  display: none;
+}
+
+/* Live Toast */
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 60;
+  background: var(--pine-dark);
+  color: #ffffff;
+  padding: 14px 18px;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-float);
+  font-size: 14.5px;
+  font-weight: 700;
+  max-width: calc(100% - 40px);
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Breakpoints: 1000px (tablet/small laptop), 760px (large phone / bottom nav), 560px (phone) */
+@media (max-width: 1000px) {
+  .search-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .search-btn {
+    grid-column: 1 / -1;
+  }
+  .kos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .owner-layout {
+    grid-template-columns: 1fr;
+  }
+  .booking-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail-top-grid,
+  .detail-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  .main-nav,
+  .header-actions {
+    display: none;
+  }
+  .mobile-page-label {
+    display: inline-flex;
+  }
+  .header-inner {
+    min-height: 60px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .hero {
+    padding-top: 28px;
+  }
+  .hero-grid,
+  .area-grid,
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .hero h1 {
+    font-size: 32px;
+  }
+  .hero-sub {
+    font-size: 16.5px;
+  }
+  .section {
+    padding: 48px 0;
+  }
+  h2 {
+    font-size: 24px;
+  }
+  .page-banner {
+    padding: 28px 0 24px;
+  }
+  .page-section {
+    padding: 28px 0 48px;
+  }
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow-nav);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  .mnav-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .mnav-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .mnav-btn[aria-current="page"] {
+    background: var(--pine-tint);
+    color: var(--pine);
+  }
+  .mnav-badge {
+    position: absolute;
+    top: 4px;
+    right: calc(50% - 22px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .mnav-badge[hidden] {
+    display: none;
+  }
+  .toast {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    left: 16px;
+    right: 16px;
+  }
+  .kos-dialog {
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: var(--radius-m);
+  }
+  .dialog-head {
+    padding: 14px 16px;
+  }
+  .dialog-scroll {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .kos-grid,
+  .steps,
+  .search-panel,
+  .form-grid,
+  .booking-grid,
+  .check-grid,
+  .theme-picker,
+  .fac-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .sort-box {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .sort-box select {
+    flex: 1;
+    min-width: 0;
+  }
+  .area-list button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .owner-card {
+    padding: 20px;
+  }
+  .booking-card {
+    padding: 18px;
+  }
+  .booking-actions {
+    width: 100%;
+  }
+  .booking-actions .btn {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .app-view,
+  .kos-dialog[open] {
+    animation: none;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+<div class="storage-banner" id="storageBanner" role="status" hidden>
+  <div class="wrap">Penyimpanan lokal browser dibatasi. Favorit, booking, dan kos baru tetap berjalan selama tab ini terbuka.</div>
+</div>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="logo" href="#beranda" id="logoLink" aria-label="MyKos, kembali ke Beranda">My<span>Kos</span></a>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <button type="button" class="nav-btn" data-view="beranda" aria-current="page">Beranda</button>
+      <button type="button" class="nav-btn" data-view="favorit">
+        Favorit <span class="nav-count" id="navFavCount" hidden>0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="booking">
+        Booking Saya <span class="nav-count" id="navBookCount" hidden>0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="pemilik">Panel Pemilik</button>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="btn btn-dark btn-sm" id="headerCtaAdd">Pasang Listing Kos</button>
+    </div>
+    <span class="mobile-page-label" id="mobilePageLabel" aria-hidden="true">Beranda</span>
+  </div>
+</header>
+
+<main id="main-content" tabindex="-1">
+
+  <!-- VIEW 1: BERANDA -->
+  <div class="app-view" id="view-beranda" data-view-panel="beranda">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>Cari kos, bandingkan, lalu booking dari satu layar.</h1>
+          <p class="hero-sub">Dirancang untuk mahasiswa dan perantau di Indonesia. Cek harga per bulan, fasilitas, sisa kamar, dan aturan kos secara terbuka sebelum kamu pindah.</p>
+          <ul class="hero-points">
+            <li>Harga bulanan tampil jelas lengkap dengan keterangan listrik, air, dan promo</li>
+            <li>Sisa kamar terhubung langsung dengan booking yang kamu buat di aplikasi ini</li>
+            <li>Simpan kos incaran ke Favorit atau tambahkan kos milikmu di Panel Pemilik</li>
+          </ul>
+        </div>
+        <figure class="hero-photo">
+          <img
+            width="800"
+            height="600"
+            fetchpriority="high"
+            alt="Ilustrasi ruang kamar kos modern bernuansa kayu hangat, jendela lebar dengan cahaya matahari pagi, meja belajar, dan tanaman hias"
+            src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='800'%20height='600'%20viewBox='0%200%20800%20600'%3E%3Cdefs%3E%3ClinearGradient%20id='hWall'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0%25'%20stop-color='%23f6efe3'/%3E%3Cstop%20offset='100%25'%20stop-color='%23e5d8c3'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='hFloor'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0%25'%20stop-color='%23d4b895'/%3E%3Cstop%20offset='100%25'%20stop-color='%23b9956c'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='hSky'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0%25'%20stop-color='%23c8e2dc'/%3E%3Cstop%20offset='100%25'%20stop-color='%23f7e8cc'/%3E%3C/linearGradient%3E%3ClinearGradient%20id='hBeam'%20x1='0'%20y1='0'%20x2='1'%20y2='1'%3E%3Cstop%20offset='0%25'%20stop-color='%23fff8e6'%20stop-opacity='0.52'/%3E%3Cstop%20offset='100%25'%20stop-color='%23fff8e6'%20stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='800'%20height='420'%20fill='url(%23hWall)'/%3E%3Crect%20y='420'%20width='800'%20height='180'%20fill='url(%23hFloor)'/%3E%3Cline%20x1='0'%20y1='420'%20x2='800'%20y2='420'%20stroke='%239b7c59'%20stroke-width='3'/%3E%3Cline%20x1='0'%20y1='470'%20x2='800'%20y2='470'%20stroke='%23ae8c65'%20stroke-width='1.5'%20opacity='0.5'/%3E%3Cline%20x1='0'%20y1='530'%20x2='800'%20y2='530'%20stroke='%23ae8c65'%20stroke-width='1.5'%20opacity='0.5'/%3E%3Crect%20x='430'%20y='68'%20width='280'%20height='255'%20rx='8'%20fill='%230e4f4a'/%3E%3Crect%20x='444'%20y='82'%20width='252'%20height='227'%20rx='4'%20fill='url(%23hSky)'/%3E%3Cpath%20d='M444%20265%20Q510%20215%20575%20245%20T696%20235%20L696%20309%20L444%20309%20Z'%20fill='%234f7d72'%20opacity='0.55'/%3E%3Ccircle%20cx='520'%20cy='148'%20r='26'%20fill='%23fff3cf'/%3E%3Cline%20x1='570'%20y1='82'%20x2='570'%20y2='309'%20stroke='%230e4f4a'%20stroke-width='10'/%3E%3Cline%20x1='444'%20y1='205'%20x2='696'%20y2='205'%20stroke='%230e4f4a'%20stroke-width='8'/%3E%3Cpath%20d='M420%2058%20L478%2058%20L466%20368%20L418%20368%20Z'%20fill='%230e4f4a'%20opacity='0.92'/%3E%3Cpath%20d='M662%2058%20L722%2058%20L724%20368%20L674%20368%20Z'%20fill='%230e4f4a'%20opacity='0.92'/%3E%3Crect%20x='410'%20y='50'%20width='320'%20height='10'%20rx='5'%20fill='%234f3b28'/%3E%3Cpolygon%20points='444,309%20696,309%20540,565%20190,565'%20fill='url(%23hBeam)'/%3E%3Crect%20x='92'%20y='98'%20width='140'%20height='102'%20rx='6'%20fill='%23ffffff'%20stroke='%236d533b'%20stroke-width='6'/%3E%3Crect%20x='108'%20y='114'%20width='108'%20height='70'%20fill='%23e7efec'/%3E%3Cpath%20d='M108%20184%20L148%20142%20L180%20168%20L198%20152%20L216%20184%20Z'%20fill='%230e4f4a'%20opacity='0.72'/%3E%3Ccircle%20cx='192'%20cy='132'%20r='10'%20fill='%23c7431f'%20opacity='0.85'/%3E%3Crect%20x='52'%20y='260'%20width='340'%20height='188'%20rx='12'%20fill='%237d5738'/%3E%3Crect%20x='66'%20y='316'%20width='312'%20height='114'%20rx='10'%20fill='%23fcfaf5'/%3E%3Crect%20x='80'%20y='286'%20width='114'%20height='56'%20rx='12'%20fill='%23ffffff'%20stroke='%23dcd2c0'%20stroke-width='2'/%3E%3Crect%20x='208'%20y='286'%20width='114'%20height='56'%20rx='12'%20fill='%23ffffff'%20stroke='%23dcd2c0'%20stroke-width='2'/%3E%3Cpath%20d='M66%20364%20Q222%20346%20378%20364%20L378%20438%20Q222%20446%2066%20438%20Z'%20fill='%230e4f4a'/%3E%3Cpath%20d='M66%20396%20Q222%20384%20378%20396%20L378%20426%20Q222%20432%2066%20426%20Z'%20fill='%23c7431f'%20opacity='0.92'/%3E%3Crect%20x='60'%20y='444'%20width='18'%20height='38'%20rx='4'%20fill='%235a3d26'/%3E%3Crect%20x='364'%20y='444'%20width='18'%20height='38'%20rx='4'%20fill='%235a3d26'/%3E%3Crect%20x='458'%20y='354'%20width='246'%20height='18'%20rx='4'%20fill='%238c623d'/%3E%3Crect%20x='474'%20y='372'%20width='14'%20height='106'%20fill='%236b492c'/%3E%3Crect%20x='674'%20y='372'%20width='14'%20height='106'%20fill='%236b492c'/%3E%3Crect%20x='614'%20y='372'%20width='64'%20height='78'%20rx='4'%20fill='%23a67a50'/%3E%3Crect%20x='516'%20y='316'%20width='76'%20height='38'%20rx='4'%20fill='%231c2a27'/%3E%3Crect%20x='504'%20y='350'%20width='100'%20height='6'%20rx='3'%20fill='%2352615c'/%3E%3Crect%20x='648'%20y='314'%20width='26'%20height='40'%20rx='4'%20fill='%23e4ddd0'/%3E%3Cellipse%20cx='560'%20cy='492'%20rx='190'%20ry='34'%20fill='%23e7efec'%20opacity='0.88'/%3E%3Cpath%20d='M722%20438%20L764%20438%20L756%20488%20L730%20488%20Z'%20fill='%23c7431f'/%3E%3Cpath%20d='M743%20438%20C726%20410%20714%20386%20732%20366%20C746%20382%20748%20408%20743%20438%20Z'%20fill='%230e4f4a'/%3E%3Cpath%20d='M744%20438%20C758%20406%20776%20382%20766%20360%20C750%20374%20746%20404%20744%20438%20Z'%20fill='%231f6f66'/%3E%3Crect%20x='294'%20y='106'%20width='100'%20height='30'%20rx='6'%20fill='%23ffffff'%20stroke='%23d4cbb8'%20stroke-width='2'/%3E%3Cline%20x1='306'%20y1='126'%20x2='382'%20y2='126'%20stroke='%239b9280'%20stroke-width='2'/%3E%3C/svg%3E"
+          >
+          <figcaption>Ilustrasi kamar kos contoh di MyKos. Semua visual kamar dibuat secara vektor lokal tanpa gambar eksternal.</figcaption>
+        </figure>
+      </div>
+
+      <div class="wrap">
+        <form class="search-panel" id="searchForm" aria-label="Pencarian kos">
+          <div class="field">
+            <label for="fKeyword">Kata kunci kos atau kampus</label>
+            <input type="search" id="fKeyword" name="keyword" placeholder="Contoh: UGM, Margonda, Dago, Melati">
+          </div>
+          <div class="field">
+            <label for="fKota">Kota</label>
+            <select id="fKota" name="kota">
+              <option value="">Semua kota</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fHarga">Rentang harga / bulan</label>
+            <select id="fHarga" name="harga">
+              <option value="">Semua harga</option>
+              <option value="0-1000000">Di bawah Rp1 juta</option>
+              <option value="1000000-1500000">Rp1 juta sampai Rp1,5 juta</option>
+              <option value="1500000-2000000">Rp1,5 juta sampai Rp2 juta</option>
+              <option value="2000000-3000000">Rp2 juta sampai Rp3 juta</option>
+              <option value="3000000-99999999">Di atas Rp3 juta</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fTipe">Tipe kos</label>
+            <select id="fTipe" name="tipe">
+              <option value="">Semua tipe</option>
+              <option value="Putra">Putra</option>
+              <option value="Putri">Putri</option>
+              <option value="Campur">Campur</option>
+            </select>
+          </div>
+          <button class="btn btn-accent search-btn" type="submit">Cari Kos</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- KATALOG KOS -->
+    <section class="section" id="katalog">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Daftar kos tersedia</h2>
+            <p class="section-sub" aria-live="polite">
+              <strong id="resultCount">10</strong> kos cocok dengan pencarianmu. Data awal adalah contoh simulasi Indonesia; booking, favorit, dan kos baru tersimpan di perangkat ini.
+            </p>
+          </div>
+          <div class="sort-box">
+            <label for="fSort">Urutkan</label>
+            <select id="fSort">
+              <option value="rekomendasi">Rekomendasi</option>
+              <option value="murah">Harga terendah</option>
+              <option value="mahal">Harga tertinggi</option>
+              <option value="rating">Rating tertinggi</option>
+              <option value="sisa">Sisa kamar terbanyak</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="chips" id="facilityChips" role="group" aria-label="Filter berdasarkan fasilitas">
+            <button type="button" class="chip" data-fac="wifi" aria-pressed="false"></button>
+            <button type="button" class="chip" data-fac="ac" aria-pressed="false"></button>
+            <button type="button" class="chip" data-fac="km_dalam" aria-pressed="false"></button>
+            <button type="button" class="chip" data-fac="parkir" aria-pressed="false"></button>
+            <button type="button" class="chip" data-fac="dapur" aria-pressed="false"></button>
+            <button type="button" class="chip" data-fac="laundry" aria-pressed="false"></button>
+          </div>
+          <button type="button" class="reset-inline" id="resetInlineBtn" hidden>Hapus semua filter</button>
+        </div>
+
+        <div class="loading-bar" id="catalogLoading" role="status" hidden>
+          Memuat daftar kos sesuai filter terbaru...
+        </div>
+
+        <div class="kos-grid" id="kosGrid"></div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <h3>Tidak ada kos yang cocok dengan filter aktif</h3>
+          <p id="emptyReason">Coba hapus kata kunci, pilih rentang harga yang lebih luas, atau kurangi filter fasilitas.</p>
+          <button class="btn btn-dark" type="button" id="resetFilterBtn">Hapus semua filter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AREA POPULER -->
+    <section class="section section-alt" id="area-populer">
+      <div class="wrap area-grid">
+        <div>
+          <h2>Area kampus yang sering dicari</h2>
+          <p class="section-sub">Klik satu kota atau area kampus di sebelah kanan untuk langsung menyaring daftar kos di atas.</p>
+        </div>
+        <ul class="area-list" id="areaList"></ul>
+      </div>
+    </section>
+
+    <!-- CARA BOOKING -->
+    <section class="section" id="cara-booking">
+      <div class="wrap">
+        <h2>Alur booking kamar di MyKos</h2>
+        <p class="section-sub">Empat langkah ringkas dari mencari kamar sampai menyimpan kode booking di perangkatmu.</p>
+        <ol class="steps">
+          <li>
+            <span class="step-no">1</span>
+            <h3>Saring sesuai kebutuhan</h3>
+            <p>Ketik nama kampus, pilih kota, rentang harga, tipe putra/putri/campur, serta fasilitas wajib seperti WiFi dan kamar mandi dalam.</p>
+          </li>
+          <li>
+            <span class="step-no">2</span>
+            <h3>Periksa detail kamar</h3>
+            <p>Buka detail untuk melihat galeri ruang, pilihan tipe kamar beserta harga, aturan kos, dan peta skematik menuju kampus.</p>
+          </li>
+          <li>
+            <span class="step-no">3</span>
+            <h3>Hitung total dan booking</h3>
+            <p>Isi nama penyewa, tanggal masuk, dan durasi sewa 1 sampai 12 bulan. Total sewa dan potongan promo dihitung otomatis.</p>
+          </li>
+          <li>
+            <span class="step-no">4</span>
+            <h3>Simpan kode booking</h3>
+            <p>Kode booking langsung terbit dan tersimpan di halaman Booking Saya. Tunjukkan kode tersebut saat tiba di lokasi kos.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="wrap faq-wrap">
+        <h2>Pertanyaan yang sering ditanyakan</h2>
+        <details>
+          <summary>Apakah harga bulanan sudah termasuk listrik dan air?</summary>
+          <p>Setiap kos memiliki aturan berbeda dan selalu ditulis di bagian Peraturan dan Biaya dalam detail kos, misalnya listrik token per kamar atau sudah termasuk sewa.</p>
+        </details>
+        <details>
+          <summary>Apakah data booking dan kos baru hilang jika halaman ditutup?</summary>
+          <p>Tidak. Favorit, riwayat Booking Saya, perubahan sisa kamar, dan listing baru dari Panel Pemilik disimpan di localStorage browser pada perangkat ini.</p>
+        </details>
+        <details>
+          <summary>Bagaimana jika kamar tidak sesuai kondisi saat datang check-in?</summary>
+          <p>Dalam skema transaksi MyKos, penyewa memverifikasi kondisi kamar saat check-in sebelum dana diteruskan ke pemilik. Di versi simulasi klien ini, kamu bisa membatalkan booking langsung dari halaman Booking Saya dan sisa kamar otomatis kembali.</p>
+        </details>
+        <details>
+          <summary>Apakah pemilik bisa langsung menayangkan kos barunya di sini?</summary>
+          <p>Bisa. Buka menu Panel Pemilik, isi formulir detail kos beserta harga dan fasilitas, lalu terbitkan. Listing akan langsung muncul di Daftar Kos dan bisa langsung dicari serta dibooking.</p>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 2: FAVORIT -->
+  <div class="app-view" id="view-favorit" data-view-panel="favorit" hidden>
+    <section class="page-banner">
+      <div class="wrap">
+        <h2>Kos Favorit</h2>
+        <p class="section-sub" id="favSub">Kamar kos yang kamu tandai tersimpan di browser ini agar mudah dibandingkan kembali.</p>
+      </div>
+    </section>
+    <section class="page-section">
+      <div class="wrap">
+        <div class="kos-grid" id="favGrid"></div>
+        <div class="empty-state" id="favEmpty" hidden>
+          <h3>Belum ada kos yang disimpan ke Favorit</h3>
+          <p>Tekan ikon hati pada kartu kos atau di dalam halaman detail untuk menyimpan pilihan yang ingin kamu bandingkan nanti.</p>
+          <button type="button" class="btn btn-dark" data-goto="beranda">Lihat Daftar Kos</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 3: BOOKING SAYA -->
+  <div class="app-view" id="view-booking" data-view-panel="booking" hidden>
+    <section class="page-banner">
+      <div class="wrap">
+        <h2>Booking Saya</h2>
+        <p class="section-sub">Daftar kode booking yang kamu buat tersimpan lokal di browser ini. Kamu bisa menyalin kode, membuka detail kos, atau membatalkan pesanan.</p>
+      </div>
+    </section>
+    <section class="page-section">
+      <div class="wrap">
+        <div class="booking-list" id="bookingList"></div>
+        <div class="empty-state" id="bookingEmpty" hidden>
+          <h3>Kamu belum memiliki riwayat booking</h3>
+          <p>Pilih salah satu kos di Beranda, tentukan tipe kamar dan durasi sewa, lalu konfirmasi booking untuk mendapatkan kode booking.</p>
+          <button type="button" class="btn btn-accent" data-goto="beranda">Cari Kos Sekarang</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 4: PANEL PEMILIK -->
+  <div class="app-view" id="view-pemilik" data-view-panel="pemilik" hidden>
+    <section class="owner-banner">
+      <div class="wrap">
+        <h2>Panel Pemilik Kos</h2>
+        <p>Tambahkan listing kos barumu langsung dari formulir di bawah. Begitu diterbitkan, kos langsung tampil di daftar pencarian dan bisa dibooking penyewa.</p>
+      </div>
+    </section>
+    <section class="page-section">
+      <div class="wrap owner-layout">
+        <form class="owner-card" id="ownerForm" novalidate>
+          <h3>Tambah kos baru</h3>
+          <p class="sub">Isi informasi dasar kos secara lengkap agar calon penyewa bisa membandingkan harga dan fasilitas dengan jelas.</p>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="oNama">Nama kos</label>
+              <input type="text" id="oNama" name="nama" required placeholder="Contoh: Kos Melati Cendekia">
+              <p class="form-error" id="errONama" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="oKota">Kota</label>
+              <input type="text" id="oKota" name="kota" list="kotaSuggestions" required placeholder="Contoh: Yogyakarta">
+              <datalist id="kotaSuggestions">
+                <option value="Depok"></option>
+                <option value="Yogyakarta"></option>
+                <option value="Bandung"></option>
+                <option value="Jakarta"></option>
+                <option value="Surabaya"></option>
+                <option value="Malang"></option>
+                <option value="Semarang"></option>
+                <option value="Bogor"></option>
+                <option value="Solo"></option>
+                <option value="Makassar"></option>
+              </datalist>
+              <p class="form-error" id="errOKota" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="oTipe">Tipe kos</label>
+              <select id="oTipe" name="tipe" required>
+                <option value="Putra">Putra</option>
+                <option value="Putri">Putri</option>
+                <option value="Campur">Campur</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <label for="oArea">Area dan patokan jarak</label>
+              <input type="text" id="oArea" name="area" required placeholder="Contoh: Pogung Kidul, 500 m dari UGM">
+              <p class="form-error" id="errOArea" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="oHarga">Harga per bulan (Rp)</label>
+              <input type="number" id="oHarga" name="harga" min="300000" max="20000000" step="50000" required placeholder="Contoh: 1250000">
+              <p class="form-error" id="errOHarga" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="oSisa">Jumlah kamar tersedia</label>
+              <input type="number" id="oSisa" name="sisa" min="1" max="200" value="4" required>
+              <p class="form-error" id="errOSisa" hidden></p>
+            </div>
+
+            <div class="field">
+              <label for="oPromoText">Label promo (opsional)</label>
+              <input type="text" id="oPromoText" name="promoText" placeholder="Contoh: Potongan Rp100 rb bulan 1">
+            </div>
+
+            <div class="field">
+              <label for="oPromoNominal">Potongan promo (Rp, opsional)</label>
+              <input type="number" id="oPromoNominal" name="promoNominal" min="0" max="5000000" step="25000" placeholder="Contoh: 100000">
+            </div>
+
+            <div class="field full">
+              <label>Fasilitas tersedia</label>
+              <div class="check-grid" id="ownerFacGrid">
+                <label class="check-chip"><input type="checkbox" name="fasilitas" value="wifi" checked> WiFi</label>
+                <label class="check-chip"><input type="checkbox" name="fasilitas" value="ac"> AC</label>
+                <label class="check-chip"><input type="checkbox" name="fasilitas" value="km_dalam" checked> Kamar mandi dalam</label>
+                <label class="check-chip"><input type="checkbox" name="fasilitas" value="parkir" checked> Parkir</label>
+                <label class="check-chip"><input type="checkbox" name="fasilitas" value="dapur"> Dapur</label>
+                <label class="check-chip"><input type="checkbox" name="fasilitas" value="laundry"> Laundry</label>
+              </div>
+            </div>
+
+            <div class="field full">
+              <label>Suasana visual kamar</label>
+              <div class="theme-picker" id="ownerThemePicker">
+                <label class="theme-option">
+                  <input type="radio" name="tema" value="warm-wood" checked>
+                  <span class="theme-swatch" style="background:linear-gradient(135deg,#e8d5bc,#0e4f4a)" aria-hidden="true"></span>
+                  Kayu Hangat
+                </label>
+                <label class="theme-option">
+                  <input type="radio" name="tema" value="sage-courtyard">
+                  <span class="theme-swatch" style="background:linear-gradient(135deg,#d8e4dc,#3e6d61)" aria-hidden="true"></span>
+                  Hijau Teduh
+                </label>
+                <label class="theme-option">
+                  <input type="radio" name="tema" value="terracotta-sun">
+                  <span class="theme-swatch" style="background:linear-gradient(135deg,#f1dcd0,#c7431f)" aria-hidden="true"></span>
+                  Bata Terakota
+                </label>
+                <label class="theme-option">
+                  <input type="radio" name="tema" value="bandung-mist">
+                  <span class="theme-swatch" style="background:linear-gradient(135deg,#e3e6e1,#4a605d)" aria-hidden="true"></span>
+                  Sejuk Minimalis
+                </label>
+              </div>
+              <div class="owner-preview">
+                <img id="ownerPreviewImg" width="800" height="500" alt="Pratinjau suasana kamar kos yang dipilih">
+              </div>
+            </div>
+
+            <div class="field full">
+              <label for="oAturan">Peraturan dan rincian biaya tambahan</label>
+              <textarea id="oAturan" name="aturan" required placeholder="Contoh: Jam tamu sampai 22.00 WIB. Listrik token per kamar, air dan WiFi sudah termasuk."></textarea>
+              <p class="form-error" id="errOAturan" hidden></p>
+            </div>
+          </div>
+
+          <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-accent">Terbitkan Listing Kos</button>
+            <button type="button" class="btn btn-subtle" id="ownerResetBtn">Bersihkan Form</button>
+          </div>
+
+          <div class="form-feedback" id="ownerFeedback" role="status" hidden></div>
+          <p class="form-note">Catatan simulasi: listing baru disimpan di localStorage browser ini dan otomatis diberi label Baru terdaftar sampai ada ulasan nyata.</p>
+        </form>
+
+        <aside class="owner-card" aria-label="Daftar kos yang kamu tambahkan">
+          <h3>Listing yang kamu terbitkan</h3>
+          <p class="sub">Kelola sisa kamar secara langsung atau hapus listing yang tidak lagi aktif.</p>
+          <div class="owner-listings" id="ownerListings"></div>
+          <div class="empty-state" id="ownerListingsEmpty" hidden style="margin-top:0;padding:28px 18px">
+            <h3>Belum ada kos tambahan</h3>
+            <p style="margin-bottom:0">Kos yang kamu kirim dari formulir di samping akan muncul di sini dan langsung tampil di Daftar Kos.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <a class="logo logo-light" href="#beranda" id="footerLogoLink">My<span>Kos</span></a>
+      <p>Platform pencarian dan booking kos untuk mahasiswa dan perantau Indonesia. Bandingkan harga, fasilitas, aturan, dan sisa kamar dalam satu tampilan yang jernih.</p>
+    </div>
+    <nav class="footer-links" aria-label="Tautan navigasi bawah">
+      <button type="button" data-goto="beranda">Beranda dan Daftar Kos</button>
+      <button type="button" data-goto="favorit">Kos Favorit</button>
+      <button type="button" data-goto="booking">Booking Saya</button>
+      <button type="button" data-goto="pemilik">Panel Pemilik Kos</button>
+    </nav>
+  </div>
+  <div class="wrap footer-base">
+    <p>MyKos versi HTML tunggal (simulasi sisi klien). Data listing awal, harga, dan rating adalah contoh realistis Indonesia; transaksi, favorit, dan kos baru tersimpan lokal di browser ini.</p>
+  </div>
+</footer>
+
+<!-- NAVIGASI BAWAH PONSEL -->
+<nav class="mobile-bottom-nav" aria-label="Navigasi utama ponsel">
+  <button type="button" class="mnav-btn" data-view="beranda" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 10.5L12 3l9 7.5"></path>
+      <path d="M5 9.5V20h14V9.5"></path>
+      <path d="M9.5 20v-6h5v6"></path>
+    </svg>
+    <span>Beranda</span>
+  </button>
+  <button type="button" class="mnav-btn" data-view="favorit">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.4 4.9a5.2 5.2 0 0 0-7.4 0L12 6l-1-1.1a5.2 5.2 0 0 0-7.4 7.4L12 20.6l8.4-8.3a5.2 5.2 0 0 0 0-7.4z"></path>
+    </svg>
+    <span>Favorit</span>
+    <span class="mnav-badge" id="mFavCount" hidden>0</span>
+  </button>
+  <button type="button" class="mnav-btn" data-view="booking">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+      <path d="M8 8h8M8 12h8M8 16h5"></path>
+    </svg>
+    <span>Booking</span>
+    <span class="mnav-badge" id="mBookCount" hidden>0</span>
+  </button>
+  <button type="button" class="mnav-btn" data-view="pemilik">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+      <path d="M12 8v8M8 12h8"></path>
+    </svg>
+    <span>Pemilik</span>
+  </button>
+</nav>
+
+<!-- MODAL DETAIL KOS + BOOKING -->
+<dialog class="kos-dialog" id="detailDialog" aria-labelledby="dNama">
+  <div class="dialog-head">
+    <div class="dialog-head-title">
+      <h2 id="dNama">Detail Kos</h2>
+      <p id="dSubLoc"></p>
+    </div>
+    <div class="dialog-head-actions">
+      <button type="button" class="dialog-icon-btn" id="dFavBtn" aria-label="Simpan kos ke Favorit" aria-pressed="false"></button>
+      <button type="button" class="dialog-icon-btn" id="dCloseBtn" aria-label="Tutup dialog detail">×</button>
+    </div>
+  </div>
+
+  <div class="dialog-scroll" id="dialogScroll">
+    <div class="detail-top-grid">
+      <div>
+        <div class="gallery-main">
+          <img id="dMainImg" width="800" height="500" alt="Tampilan kamar kos">
+          <div class="gallery-caption" id="dMainCaption">Tampilan kamar tidur utama</div>
+        </div>
+        <div class="gallery-thumbs" id="dThumbs" role="group" aria-label="Pilihan tampilan galeri kamar"></div>
+      </div>
+
+      <div class="detail-summary-box">
+        <div class="detail-badges" id="dBadges"></div>
+        <div id="dRatingRow" style="font-size:15px"></div>
+        <div id="dAvailRow" class="kos-avail"></div>
+
+        <div class="detail-block">
+          <h3>Pilih tipe kamar</h3>
+          <div class="room-type-list" id="dRoomList" role="group" aria-label="Pilihan tipe kamar"></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line)">
+          <div>
+            <span style="display:block;font-size:13px;color:var(--ink-soft)">Harga kamar terpilih</span>
+            <strong id="dSelectedPrice" style="font-size:22px;font-weight:800"></strong>
+            <span style="display:block;font-size:13px;color:var(--ink-soft)">per bulan</span>
+          </div>
+          <button type="button" class="btn btn-accent" id="scrollToBookingBtn" style="white-space:nowrap;flex-shrink:0">Booking Kamar Ini</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-two-col">
+      <div class="detail-block">
+        <h3>Fasilitas lengkap</h3>
+        <ul class="fac-detail-grid" id="dFacList"></ul>
+      </div>
+
+      <div class="detail-block">
+        <h3>Peraturan dan keterangan biaya</h3>
+        <div class="rules-box">
+          <p id="dAturanMain"></p>
+          <ul id="dAturanList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-block">
+      <h3>Lokasi dan peta skematik</h3>
+      <div class="map-card">
+        <img id="dMapImg" width="800" height="450" alt="Peta skematik lokasi kos dan patokan terdekat">
+        <div class="map-landmarks" id="dLandmarks"></div>
+      </div>
+    </div>
+
+    <!-- FORM BOOKING -->
+    <section class="booking-box" id="bookingSection" aria-labelledby="bookingFormTitle">
+      <div class="booking-box-head">
+        <div>
+          <h3 id="bookingFormTitle">Formulir booking kamar</h3>
+          <p style="font-size:14px;color:var(--ink-soft);margin-top:2px" id="bSelectedLabel">Tipe kamar terpilih</p>
+        </div>
+      </div>
+
+      <form id="bookingForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="bNama">Nama lengkap penyewa</label>
+            <input type="text" id="bNama" name="tenantName" required placeholder="Nama sesuai KTP atau KTM">
+            <p class="form-error" id="errBNama" hidden></p>
+          </div>
+          <div class="field">
+            <label for="bPhone">Nomor WhatsApp aktif</label>
+            <input type="tel" id="bPhone" name="tenantPhone" required placeholder="Contoh: 081234567890">
+            <p class="form-error" id="errBPhone" hidden></p>
+          </div>
+          <div class="field">
+            <label for="bMasuk">Tanggal masuk</label>
+            <input type="date" id="bMasuk" name="checkIn" required>
+            <p class="form-error" id="errBMasuk" hidden></p>
+          </div>
+          <div class="field">
+            <label for="bDurasi">Durasi sewa</label>
+            <select id="bDurasi" name="duration">
+              <option value="1">1 bulan</option>
+              <option value="3">3 bulan</option>
+              <option value="6">6 bulan (hemat 5%)</option>
+              <option value="12">12 bulan (hemat 10%)</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="bCatatan">Catatan untuk pemilik (opsional)</label>
+            <input type="text" id="bCatatan" name="notes" placeholder="Contoh: Perkiraan tiba pukul 14.00 WIB, membawa motor">
+          </div>
+        </div>
+
+        <div class="calc-summary" style="margin-top:16px" aria-live="polite">
+          <div class="calc-row">
+            <span id="cBaseLabel">Sewa kamar (1 bulan)</span>
+            <span id="cBaseVal">Rp0</span>
+          </div>
+          <div class="calc-row discount" id="cPromoRow" hidden>
+            <span id="cPromoLabel">Promo bulan pertama</span>
+            <span id="cPromoVal">-Rp0</span>
+          </div>
+          <div class="calc-row discount" id="cDurRow" hidden>
+            <span id="cDurLabel">Potongan durasi sewa</span>
+            <span id="cDurVal">-Rp0</span>
+          </div>
+          <div class="calc-row total">
+            <span>Total perkiraan bayar</span>
+            <strong id="cTotalVal">Rp0</strong>
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <button type="submit" class="btn btn-accent" id="bSubmitBtn">Konfirmasi Booking</button>
+          <span style="font-size:13.5px;color:var(--ink-soft)" id="bStockHint">Kode booking langsung diterbitkan dan tersimpan di halaman Booking Saya.</span>
+        </div>
+      </form>
+
+      <div class="voucher-box" id="voucherBox" role="status" hidden>
+        <div>
+          <strong style="font-size:17px;color:var(--pine)">Booking tercatat. Kode booking kamu sudah siap.</strong>
+          <p style="font-size:14px;color:var(--ink);margin-top:4px" id="vSummary"></p>
+        </div>
+        <div class="voucher-code-row">
+          <div>
+            <span style="display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft)">Kode Booking</span>
+            <strong id="vCode">MYK-0000</strong>
+          </div>
+          <button type="button" class="btn btn-dark btn-sm" id="vCopyBtn">Salin Kode</button>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn btn-accent btn-sm" id="vGoBookingsBtn">Buka Booking Saya</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="vCloseBtn">Kembali ke Daftar Kos</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* -----------------------------------------------------------
+     1. SAFE STORAGE (works on file://, private mode, GitHub Pages)
+  ----------------------------------------------------------- */
+  const memoryStore = {};
+  let storageAvailable = true;
+
+  try {
+    const testKey = "__mykos_test__";
+    window.localStorage.setItem(testKey, "1");
+    window.localStorage.removeItem(testKey);
+  } catch (err) {
+    storageAvailable = false;
+    const banner = document.getElementById("storageBanner");
+    if (banner) banner.hidden = false;
+  }
+
+  function loadStore(key, fallback) {
+    try {
+      const raw = storageAvailable ? window.localStorage.getItem(key) : memoryStore[key];
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed !== null && parsed !== undefined ? parsed : fallback;
+    } catch (err) {
+      return fallback;
+    }
+  }
+
+  function saveStore(key, value) {
+    const encoded = JSON.stringify(value);
+    memoryStore[key] = encoded;
+    if (storageAvailable) {
+      try {
+        window.localStorage.setItem(key, encoded);
+      } catch (err) {
+        storageAvailable = false;
+        const banner = document.getElementById("storageBanner");
+        if (banner) banner.hidden = false;
+      }
+    }
+  }
+
+  const KEYS = {
+    FAV: "mykos_favorites_v1",
+    BOOKINGS: "mykos_bookings_v1",
+    CUSTOM_KOS: "mykos_custom_kos_v1",
+    STOCK: "mykos_stock_overrides_v1"
+  };
+
+  /* -----------------------------------------------------------
+     2. ICONS (clean bespoke architectural geometric SVGs)
+  ----------------------------------------------------------- */
+  const FACILITY_META = {
+    wifi: {
+      label: "WiFi",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg>'
+    },
+    ac: {
+      label: "AC",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="8" rx="2"/><path d="M7 9h10"/><path d="M8 17c0 1.2-.8 2-1.5 2.5M12 17v3M16 17c0 1.2.8 2 1.5 2.5"/></svg>'
+    },
+    km_dalam: {
+      label: "Kamar mandi dalam",
+      shortLabel: "KM dalam",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3z"/><path d="M7 13V6a2.5 2.5 0 0 1 5 0v1"/><path d="M10 9.5h4"/></svg>'
+    },
+    parkir: {
+      label: "Parkir",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.5 16V8h3.2a2.6 2.6 0 0 1 0 5.2H9.5"/></svg>'
+    },
+    dapur: {
+      label: "Dapur",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5z"/><path d="M7 11V8h10v3"/><path d="M9 5v1M15 5v1"/></svg>'
+    },
+    laundry: {
+      label: "Laundry",
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13.5" r="4"/><path d="M8 7h2M14 7h2"/></svg>'
+    }
+  };
+
+  function heartSvg(filled) {
+    return filled
+      ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.4 4.9a5.2 5.2 0 0 0-7.4 0L12 6l-1-1.1a5.2 5.2 0 0 0-7.4 7.4L12 20.6l8.4-8.3a5.2 5.2 0 0 0 0-7.4z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 4.9a5.2 5.2 0 0 0-7.4 0L12 6l-1-1.1a5.2 5.2 0 0 0-7.4 7.4L12 20.6l8.4-8.3a5.2 5.2 0 0 0 0-7.4z"/></svg>';
+  }
+
+  function starSvg() {
+    return '<svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M10 1.8l2.5 5.1 5.6.8-4.1 4 1 5.6L10 14.6l-5 2.7 1-5.6-4.1-4 5.6-.8L10 1.8z"/></svg>';
+  }
+
+  /* -----------------------------------------------------------
+     3. BESPOKE SVG SCENE GENERATOR (ZERO EXTERNAL IMAGES)
+  ----------------------------------------------------------- */
+  const THEMES = {
+    "warm-wood": {
+      wallA: "#f7f1e6", wallB: "#e5d7c1", floorA: "#d3b590", floorB: "#b59066",
+      skyA: "#cde3de", skyB: "#f8ead1", hill: "#588378",
+      wood: "#7c5637", woodDark: "#583b24", frame: "#0e4f4a",
+      blanket: "#0e4f4a", stripe: "#c7431f", rug: "#e7efec", pot: "#c7431f"
+    },
+    "sage-courtyard": {
+      wallA: "#f2f5f0", wallB: "#dce6de", floorA: "#cfc3af", floorB: "#b0a28d",
+      skyA: "#d7ebe4", skyB: "#f6efd8", hill: "#3f7064",
+      wood: "#886647", woodDark: "#60462e", frame: "#2a5d54",
+      blanket: "#2f6b5e", stripe: "#d59b49", rug: "#efe9dc", pot: "#b66838"
+    },
+    "terracotta-sun": {
+      wallA: "#faf2eb", wallB: "#ebd8ca", floorA: "#c9a888", floorB: "#a88363",
+      skyA: "#e3d9ce", skyB: "#f8dfc6", hill: "#7b6c61",
+      wood: "#6f4b32", woodDark: "#4e3422", frame: "#6d3b27",
+      blanket: "#9e4126", stripe: "#e5c199", rug: "#f2e7db", pot: "#0e4f4a"
+    },
+    "bandung-mist": {
+      wallA: "#f4f5f2", wallB: "#e1e4dc", floorA: "#c9b9a3", floorB: "#aa977f",
+      skyA: "#cfdce0", skyB: "#edf1ee", hill: "#5b7677",
+      wood: "#745c44", woodDark: "#503f2e", frame: "#294846",
+      blanket: "#355552", stripe: "#c97a4b", rug: "#e8ebe6", pot: "#995736"
+    },
+    "coastal-light": {
+      wallA: "#faf8f3", wallB: "#eae4d6", floorA: "#d8c7ae", floorB: "#bba689",
+      skyA: "#d5e7ea", skyB: "#faf1dc", hill: "#4c7a7c",
+      wood: "#8a6845", woodDark: "#63492f", frame: "#0e4f4a",
+      blanket: "#1f5f59", stripe: "#d1683a", rug: "#f0ebe0", pot: "#c7431f"
+    }
+  };
+
+  function toDataUri(svg) {
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function buildRoomSvg(themeKey, viewType, hasAc) {
+    const t = THEMES[themeKey] || THEMES["warm-wood"];
+    if (viewType === "study") {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.wallA}"/><stop offset="100%" stop-color="${t.wallB}"/></linearGradient>
+          <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.floorA}"/><stop offset="100%" stop-color="${t.floorB}"/></linearGradient>
+          <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.skyA}"/><stop offset="100%" stop-color="${t.skyB}"/></linearGradient>
+        </defs>
+        <rect width="800" height="350" fill="url(#w)"/>
+        <rect y="350" width="800" height="150" fill="url(#f)"/>
+        <line x1="0" y1="350" x2="800" y2="350" stroke="${t.woodDark}" stroke-width="3" opacity="0.5"/>
+        <!-- Wardrobe left -->
+        <rect x="44" y="76" width="162" height="314" rx="8" fill="${t.wood}"/>
+        <rect x="56" y="88" width="66" height="288" rx="4" fill="${t.floorA}" opacity="0.28"/>
+        <rect x="128" y="88" width="66" height="288" rx="4" fill="${t.floorA}" opacity="0.2"/>
+        <rect x="112" y="216" width="6" height="34" rx="3" fill="${t.woodDark}"/>
+        <rect x="134" y="216" width="6" height="34" rx="3" fill="${t.woodDark}"/>
+        <!-- Window right -->
+        <rect x="546" y="64" width="206" height="202" rx="8" fill="${t.frame}"/>
+        <rect x="558" y="76" width="182" height="178" rx="4" fill="url(#s)"/>
+        <path d="M558 214 Q620 182 678 202 T740 194 L740 254 L558 254 Z" fill="${t.hill}" opacity="0.55"/>
+        <line x1="649" y1="76" x2="649" y2="254" stroke="${t.frame}" stroke-width="7"/>
+        <line x1="558" y1="168" x2="740" y2="168" stroke="${t.frame}" stroke-width="6"/>
+        <!-- Floating shelf & books -->
+        <rect x="252" y="138" width="246" height="14" rx="4" fill="${t.wood}"/>
+        <rect x="272" y="96" width="18" height="42" rx="2" fill="${t.blanket}"/>
+        <rect x="294" y="102" width="16" height="36" rx="2" fill="${t.stripe}"/>
+        <rect x="314" y="92" width="20" height="46" rx="2" fill="${t.woodDark}"/>
+        <rect x="338" y="108" width="16" height="30" rx="2" fill="${t.hill}"/>
+        <rect x="434" y="114" width="26" height="24" rx="3" fill="${t.pot}"/>
+        <path d="M447 114 C438 96 440 84 449 82 C456 90 454 102 447 114 Z" fill="${t.frame}"/>
+        <!-- Study desk -->
+        <rect x="242" y="274" width="290" height="18" rx="4" fill="${t.wood}"/>
+        <rect x="258" y="292" width="14" height="118" fill="${t.woodDark}"/>
+        <rect x="502" y="292" width="14" height="118" fill="${t.woodDark}"/>
+        <rect x="444" y="292" width="60" height="72" rx="4" fill="${t.wood}" opacity="0.88"/>
+        <!-- Laptop & lamp -->
+        <rect x="334" y="228" width="84" height="44" rx="4" fill="#1c2a27"/>
+        <rect x="322" y="270" width="108" height="6" rx="3" fill="#52615c"/>
+        <path d="M286 274 L286 226 L306 212" stroke="${t.woodDark}" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <polygon points="296,204 322,222 292,228" fill="${t.stripe}"/>
+        <!-- Chair -->
+        <rect x="352" y="314" width="64" height="46" rx="10" fill="${t.blanket}"/>
+        <rect x="346" y="356" width="76" height="14" rx="6" fill="${t.woodDark}"/>
+        <line x1="360" y1="370" x2="352" y2="424" stroke="${t.woodDark}" stroke-width="6" stroke-linecap="round"/>
+        <line x1="408" y1="370" x2="416" y2="424" stroke="${t.woodDark}" stroke-width="6" stroke-linecap="round"/>
+        <!-- Rug -->
+        <ellipse cx="420" cy="442" rx="195" ry="26" fill="${t.rug}" opacity="0.85"/>
+      </svg>`;
+      return toDataUri(svg);
+    }
+
+    if (viewType === "bath") {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.wallA}"/><stop offset="100%" stop-color="${t.wallB}"/></linearGradient>
+          <linearGradient id="bf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d7d2c8"/><stop offset="100%" stop-color="#bdb6a8"/></linearGradient>
+          <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/><stop offset="100%" stop-color="${t.skyA}" stop-opacity="0.22"/></linearGradient>
+        </defs>
+        <rect width="800" height="360" fill="url(#bw)"/>
+        <rect y="360" width="800" height="140" fill="url(#bf)"/>
+        <!-- Tile wainscot -->
+        <rect y="190" width="800" height="170" fill="#ffffff" opacity="0.45"/>
+        <line x1="0" y1="190" x2="800" y2="190" stroke="${t.wood}" stroke-width="4" opacity="0.6"/>
+        <!-- Oval Mirror -->
+        <rect x="134" y="70" width="128" height="158" rx="64" fill="#eaf2f0" stroke="${t.wood}" stroke-width="8"/>
+        <path d="M164 106 L220 182" stroke="#ffffff" stroke-width="8" opacity="0.6" stroke-linecap="round"/>
+        <!-- Vanity & basin -->
+        <rect x="108" y="254" width="184" height="16" rx="4" fill="${t.wood}"/>
+        <rect x="118" y="270" width="164" height="106" rx="6" fill="${t.woodDark}"/>
+        <path d="M162 238 L238 238 L230 254 L170 254 Z" fill="#ffffff" stroke="#d5cec2" stroke-width="2"/>
+        <rect x="196" y="218" width="8" height="22" rx="3" fill="#52615c"/>
+        <!-- Shower glass partition -->
+        <rect x="404" y="54" width="332" height="328" rx="8" fill="url(#gl)" stroke="${t.frame}" stroke-width="5"/>
+        <line x1="566" y1="54" x2="566" y2="382" stroke="${t.frame}" stroke-width="4" opacity="0.65"/>
+        <!-- Rain shower -->
+        <path d="M640 120 L640 84 L598 84" stroke="#52615c" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <rect x="576" y="84" width="46" height="10" rx="5" fill="#52615c"/>
+        <line x1="586" y1="106" x2="582" y2="146" stroke="${t.frame}" stroke-width="2" stroke-dasharray="6 6" opacity="0.6"/>
+        <line x1="600" y1="106" x2="600" y2="152" stroke="${t.frame}" stroke-width="2" stroke-dasharray="6 6" opacity="0.6"/>
+        <line x1="614" y1="106" x2="618" y2="146" stroke="${t.frame}" stroke-width="2" stroke-dasharray="6 6" opacity="0.6"/>
+        <!-- Towel rack & folded towel -->
+        <line x1="316" y1="226" x2="382" y2="226" stroke="${t.woodDark}" stroke-width="5" stroke-linecap="round"/>
+        <rect x="328" y="226" width="42" height="72" rx="6" fill="${t.blanket}"/>
+        <!-- Plant -->
+        <path d="M58 344 L92 344 L86 384 L64 384 Z" fill="${t.pot}"/>
+        <path d="M75 344 C64 322 58 302 72 288 C80 302 80 322 75 344 Z" fill="${t.frame}"/>
+        <path d="M76 344 C88 320 98 302 88 286 C78 298 76 320 76 344 Z" fill="${t.hill}"/>
+      </svg>`;
+      return toDataUri(svg);
+    }
+
+    // Default: bedroom view
+    const acMarkup = hasAc
+      ? `<rect x="278" y="64" width="124" height="34" rx="7" fill="#ffffff" stroke="#d5cec0" stroke-width="2"/><line x1="292" y1="86" x2="388" y2="86" stroke="#8d8474" stroke-width="2"/>`
+      : `<rect x="292" y="72" width="96" height="74" rx="5" fill="#ffffff" stroke="${t.wood}" stroke-width="5"/><rect x="304" y="84" width="72" height="50" fill="${t.rug}"/><circle cx="352" cy="100" r="8" fill="${t.stripe}" opacity="0.85"/>`;
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+      <defs>
+        <linearGradient id="mw" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.wallA}"/><stop offset="100%" stop-color="${t.wallB}"/></linearGradient>
+        <linearGradient id="mf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.floorA}"/><stop offset="100%" stop-color="${t.floorB}"/></linearGradient>
+        <linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${t.skyA}"/><stop offset="100%" stop-color="${t.skyB}"/></linearGradient>
+        <linearGradient id="mb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff8e5" stop-opacity="0.45"/><stop offset="100%" stop-color="#fff8e5" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect width="800" height="352" fill="url(#mw)"/>
+      <rect y="352" width="800" height="148" fill="url(#mf)"/>
+      <line x1="0" y1="352" x2="800" y2="352" stroke="${t.woodDark}" stroke-width="3" opacity="0.5"/>
+      <!-- Window -->
+      <rect x="466" y="54" width="254" height="214" rx="8" fill="${t.frame}"/>
+      <rect x="478" y="66" width="230" height="190" rx="4" fill="url(#ms)"/>
+      <path d="M478 220 Q544 176 604 202 T708 192 L708 256 L478 256 Z" fill="${t.hill}" opacity="0.58"/>
+      <circle cx="542" cy="120" r="22" fill="#fff4d2"/>
+      <line x1="593" y1="66" x2="593" y2="256" stroke="${t.frame}" stroke-width="8"/>
+      <line x1="478" y1="168" x2="708" y2="168" stroke="${t.frame}" stroke-width="7"/>
+      <polygon points="478,256 708,256 540,482 220,482" fill="url(#mb)"/>
+      <!-- Framed art left -->
+      <rect x="86" y="84" width="120" height="86" rx="5" fill="#ffffff" stroke="${t.wood}" stroke-width="5"/>
+      <rect x="98" y="96" width="96" height="62" fill="${t.rug}"/>
+      <path d="M98 158 L134 122 L162 144 L178 130 L194 158 Z" fill="${t.frame}" opacity="0.72"/>
+      ${acMarkup}
+      <!-- Bed -->
+      <rect x="56" y="218" width="332" height="162" rx="12" fill="${t.wood}"/>
+      <rect x="70" y="266" width="304" height="98" rx="9" fill="#fdfbf7"/>
+      <rect x="84" y="242" width="108" height="48" rx="11" fill="#ffffff" stroke="#dcd3c2" stroke-width="2"/>
+      <rect x="206" y="242" width="108" height="48" rx="11" fill="#ffffff" stroke="#dcd3c2" stroke-width="2"/>
+      <path d="M70 306 Q222 292 374 306 L374 374 Q222 380 70 374 Z" fill="${t.blanket}"/>
+      <path d="M70 334 Q222 324 374 334 L374 360 Q222 365 70 360 Z" fill="${t.stripe}" opacity="0.92"/>
+      <rect x="66" y="376" width="16" height="32" rx="4" fill="${t.woodDark}"/>
+      <rect x="360" y="376" width="16" height="32" rx="4" fill="${t.woodDark}"/>
+      <!-- Nightstand + lamp -->
+      <rect x="416" y="302" width="76" height="92" rx="6" fill="${t.wood}"/>
+      <rect x="426" y="314" width="56" height="28" rx="3" fill="${t.floorA}" opacity="0.35"/>
+      <rect x="450" y="276" width="8" height="26" fill="${t.woodDark}"/>
+      <polygon points="432,276 476,276 468,248 440,248" fill="${t.stripe}"/>
+      <!-- Rug & Plant -->
+      <ellipse cx="536" cy="436" rx="164" ry="26" fill="${t.rug}" opacity="0.88"/>
+      <path d="M680 370 L724 370 L716 420 L688 420 Z" fill="${t.pot}"/>
+      <path d="M702 370 C686 342 676 320 694 300 C706 318 708 342 702 370 Z" fill="${t.frame}"/>
+      <path d="M703 370 C718 338 734 316 724 294 C708 310 706 338 703 370 Z" fill="${t.hill}"/>
+    </svg>`;
+    return toDataUri(svg);
+  }
+
+  function buildSchematicMapSvg(kos) {
+    const m = kos.peta || {
+      jalan: "Jl. Utama " + kos.kota,
+      utama: kos.area.split(",")[0] || "Pusat Area",
+      jarak: "500 m",
+      sekitar: ["Minimarket 150 m", "Warung makan 100 m", "Akses angkutan 300 m"]
+    };
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const namaShort = esc(kos.nama.length > 26 ? kos.nama.slice(0, 25) + "..." : kos.nama);
+    const utamaShort = esc(m.utama.length > 26 ? m.utama.slice(0, 25) + "..." : m.utama);
+    const jalanShort = esc(m.jalan);
+    const jarakShort = esc(m.jarak);
+    const s0 = esc(m.sekitar[0] || "Minimarket terdekat");
+    const s1 = esc(m.sekitar[1] || "Warung makan");
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+      <rect width="800" height="450" fill="#f3eee4"/>
+      <!-- City blocks -->
+      <rect x="44" y="42" width="210" height="124" rx="14" fill="#e8e0d0"/>
+      <rect x="292" y="42" width="218" height="124" rx="14" fill="#dde8e2"/>
+      <rect x="548" y="42" width="208" height="124" rx="14" fill="#e8e0d0"/>
+      <rect x="44" y="220" width="210" height="186" rx="14" fill="#e8e0d0"/>
+      <rect x="292" y="220" width="218" height="186" rx="14" fill="#ece5d7"/>
+      <rect x="548" y="220" width="208" height="186" rx="14" fill="#dde8e2"/>
+      <!-- Roads -->
+      <rect x="0" y="176" width="800" height="34" fill="#ffffff" stroke="#d5cbb8" stroke-width="2"/>
+      <rect x="260" y="0" width="26" height="450" fill="#ffffff" stroke="#d5cbb8" stroke-width="2"/>
+      <rect x="518" y="0" width="24" height="450" fill="#ffffff" stroke="#d5cbb8" stroke-width="2"/>
+      <!-- Walking path between Kos and Campus/Landmark -->
+      <path d="M188 296 L273 296 L273 193 L632 193 L632 114" fill="none" stroke="#0e4f4a" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Road label pill (placed on clean west road segment away from dashed path) -->
+      <rect x="22" y="180" width="214" height="26" rx="13" fill="#ffffff" stroke="#d5cbb8" stroke-width="1.5"/>
+      <text x="129" y="198" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="700" fill="#4e5e59">${jalanShort}</text>
+      <!-- Distance badge -->
+      <rect x="364" y="132" width="144" height="30" rx="15" fill="#0e4f4a"/>
+      <text x="436" y="152" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="800" fill="#ffffff">${jarakShort}</text>
+      <!-- Kos pin -->
+      <circle cx="188" cy="296" r="14" fill="#c7431f" stroke="#ffffff" stroke-width="4"/>
+      <rect x="56" y="322" width="264" height="44" rx="10" fill="#ffffff" stroke="#c7431f" stroke-width="2"/>
+      <text x="188" y="349" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14" font-weight="800" fill="#1c2a27">${namaShort}</text>
+      <!-- Landmark pin -->
+      <circle cx="632" cy="114" r="14" fill="#0e4f4a" stroke="#ffffff" stroke-width="4"/>
+      <rect x="524" y="54" width="224" height="40" rx="10" fill="#0e4f4a"/>
+      <text x="636" y="79" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#ffffff">${utamaShort}</text>
+      <!-- Nearby chips -->
+      <rect x="306" y="252" width="194" height="34" rx="8" fill="#ffffff" stroke="#cfc5b3" stroke-width="1.5"/>
+      <text x="403" y="274" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#4e5e59">${s0}</text>
+      <rect x="560" y="308" width="184" height="34" rx="8" fill="#ffffff" stroke="#cfc5b3" stroke-width="1.5"/>
+      <text x="652" y="330" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12.5" font-weight="700" fill="#4e5e59">${s1}</text>
+      <!-- Compass -->
+      <circle cx="748" cy="404" r="22" fill="#ffffff" stroke="#cfc5b3" stroke-width="1.5"/>
+      <text x="748" y="409" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14" font-weight="800" fill="#0e4f4a">U</text>
+    </svg>`;
+    return toDataUri(svg);
+  }
+
+  /* -----------------------------------------------------------
+     4. REALISTIC INDONESIAN SEED DATA (10 KOS)
+  ----------------------------------------------------------- */
+  const SEED_KOS = [
+    {
+      id: "kos-1",
+      nama: "Kos Griya Asri Margonda",
+      kota: "Depok",
+      area: "Margonda, 550 m dari Gerbang UI",
+      tipe: "Campur",
+      harga: 1450000,
+      promoText: "Diskon Rp150 rb bulan 1",
+      promoNominal: 150000,
+      rating: 4.8,
+      ulasan: 132,
+      sisa: 4,
+      tema: "warm-wood",
+      fasilitas: ["wifi", "ac", "km_dalam", "parkir", "dapur"],
+      aturan: "Jam tamu sampai 22.00 WIB. Listrik token per kamar, air PDAM dan WiFi 100 Mbps termasuk sewa bulanan.",
+      aturanDetail: ["Deposit kunci Rp200.000 dikembalikan saat keluar", "Tamu menginap wajib lapor penjaga kos", "Akses gerbang 24 jam dengan kunci pribadi"],
+      kamar: [
+        { nama: "Standar AC (3 x 3,5 m)", spec: "Kasur springbed, meja belajar, lemari, KM dalam", harga: 1450000 },
+        { nama: "Deluxe Balkon (3,5 x 4 m)", spec: "Jendela balkon, AC inverter, water heater, lemari besar", harga: 1750000 }
+      ],
+      peta: {
+        jalan: "Jl. Margonda Raya",
+        utama: "Gerbang Utama UI",
+        jarak: "550 m (7 mnt)",
+        sekitar: ["Stasiun Pondok Cina 650 m", "Minimarket 24 jam 120 m", "Warung makan 80 m"]
+      }
+    },
+    {
+      id: "kos-2",
+      nama: "Kos Putri Melati 88",
+      kota: "Yogyakarta",
+      area: "Pogung Baru, 650 m dari UGM",
+      tipe: "Putri",
+      harga: 950000,
+      promoText: "",
+      promoNominal: 0,
+      rating: 4.7,
+      ulasan: 98,
+      sisa: 2,
+      tema: "sage-courtyard",
+      fasilitas: ["wifi", "km_dalam", "dapur", "laundry"],
+      aturan: "Khusus mahasiswi dan karyawati. Tamu lawan jenis hanya di ruang tamu depan sampai pukul 21.00 WIB. Air, WiFi, dan iuran sampah sudah termasuk.",
+      aturanDetail: ["Tanpa deposit untuk sewa minimal 3 bulan", "Dapur bersama dilengkapi kompor gas dan kulkas", "Penjaga kos tinggal di lantai dasar"],
+      kamar: [
+        { nama: "Standar Kipas (3 x 3 m)", spec: "Kipas dinding, meja belajar, lemari kayu, KM dalam", harga: 950000 },
+        { nama: "Standar AC (3 x 3,5 m)", spec: "AC 1/2 PK, kasur busa tebal, jendela taman dalam", harga: 1250000 }
+      ],
+      peta: {
+        jalan: "Jl. Kaliurang KM 5",
+        utama: "Fakultas Teknik UGM",
+        jarak: "650 m (8 mnt)",
+        sekitar: ["Warmindo & Kantin 90 m", "Halte TransJogja 350 m", "Apotek 200 m"]
+      }
+    },
+    {
+      id: "kos-3",
+      nama: "Dago Teduh Living",
+      kota: "Bandung",
+      area: "Coblong, 450 m dari ITB Ganesha",
+      tipe: "Campur",
+      harga: 1750000,
+      promoText: "Hemat Rp175 rb bulan 1",
+      promoNominal: 175000,
+      rating: 4.9,
+      ulasan: 211,
+      sisa: 5,
+      tema: "bandung-mist",
+      fasilitas: ["wifi", "ac", "km_dalam", "parkir", "laundry"],
+      aturan: "Akses kartu RFID 24 jam. Harga sudah termasuk listrik pemakaian wajar, air panas water heater, WiFi fiber, dan parkir motor beratap.",
+      aturanDetail: ["Kamar bebas asap rokok, area merokok tersedia di balkon lantai 2", "Layanan laundry kiloan terhubung di lobi", "CCTV aktif di koridor dan area parkir"],
+      kamar: [
+        { nama: "Studio Dago (3,5 x 4 m)", spec: "AC, water heater, meja kerja lebar, kursi ergonomis", harga: 1750000 },
+        { nama: "Loft Mezzanine (4 x 4,5 m)", spec: "Area tidur atas, sofa kecil, jendela menghadap taman", harga: 2250000 }
+      ],
+      peta: {
+        jalan: "Jl. Tubagus Ismail",
+        utama: "Kampus ITB Ganesha",
+        jarak: "450 m (6 mnt)",
+        sekitar: ["Simpang Dago 400 m", "Fotokopi & Kafe 110 m", "Minimarket 140 m"]
+      }
+    },
+    {
+      id: "kos-4",
+      nama: "Kos Putri Tebet Asri",
+      kota: "Jakarta",
+      area: "Tebet Barat, 900 m dari Stasiun Tebet",
+      tipe: "Putri",
+      harga: 2150000,
+      promoText: "",
+      promoNominal: 0,
+      rating: 4.6,
+      ulasan: 76,
+      sisa: 3,
+      tema: "terracotta-sun",
+      fasilitas: ["wifi", "ac", "km_dalam", "dapur"],
+      aturan: "Khusus putri (mahasiswi atau pekerja). Listrik token per kamar, air bersih dan WiFi sudah termasuk. Tidak diperkenankan membawa hewan peliharaan.",
+      aturanDetail: ["Pembersihan area bersama setiap hari", "Tersedia ruang tamu ber-AC untuk menerima keluarga", "Akses jalan lebar, dekat halte busway"],
+      kamar: [
+        { nama: "Reguler AC (3 x 3,5 m)", spec: "Springbed queen, AC, lemari 2 pintu, KM dalam", harga: 2150000 },
+        { nama: "Eksekutif Jendela (4 x 4 m)", spec: "Meja kerja, kulkas mini, water heater, balkon kecil", harga: 2550000 }
+      ],
+      peta: {
+        jalan: "Jl. Tebet Barat Dalam",
+        utama: "Stasiun KRL Tebet",
+        jarak: "900 m (10 mnt)",
+        sekitar: ["Tebet Eco Park 600 m", "Apotek & Minimarket 150 m", "Kuliner Tebet 180 m"]
+      }
+    },
+    {
+      id: "kos-5",
+      nama: "Kos Putra Barokah Gebang",
+      kota: "Surabaya",
+      area: "Gebang Putih, 600 m dari ITS",
+      tipe: "Putra",
+      harga: 850000,
+      promoText: "",
+      promoNominal: 0,
+      rating: 4.5,
+      ulasan: 64,
+      sisa: 7,
+      tema: "coastal-light",
+      fasilitas: ["wifi", "parkir", "dapur"],
+      aturan: "Khusus putra. Parkir motor beratap dan diawasi CCTV. Air dan WiFi termasuk; untuk kamar kipas ada iuran listrik flat Rp50.000/bulan.",
+      aturanDetail: ["Kamar mandi luar dibersihkan dua kali sehari (rasio 1 KM untuk 3 kamar)", "Area jemuran luas di lantai atas", "Bebas jam malam dengan akses pagar kunci sendiri"],
+      kamar: [
+        { nama: "Hemat Kipas (3 x 3 m)", spec: "Kasur, meja belajar, rak buku, kipas angin dinding", harga: 850000 },
+        { nama: "Nyaman AC (3 x 3,5 m)", spec: "AC 1/2 PK, lemari pakaian, listrik token terpisah", harga: 1250000 }
+      ],
+      peta: {
+        jalan: "Jl. Gebang Lor",
+        utama: "Kampus ITS Sukolilo",
+        jarak: "600 m (7 mnt)",
+        sekitar: ["Sentra Kuliner Gebang 180 m", "ATM & Fotokopi 130 m", "Masjid 160 m"]
+      }
+    },
+    {
+      id: "kos-6",
+      nama: "Tembalang Atas Residence",
+      kota: "Semarang",
+      area: "Tembalang, 350 m dari Undip",
+      tipe: "Campur",
+      harga: 1200000,
+      promoText: "Potongan Rp100 rb",
+      promoNominal: 100000,
+      rating: 4.7,
+      ulasan: 143,
+      sisa: 4,
+      tema: "sage-courtyard",
+      fasilitas: ["wifi", "ac", "parkir", "dapur", "laundry"],
+      aturan: "Lantai putra dan putri dipisah gedung sayap kiri dan kanan. Semua biaya air, WiFi, dan listrik pemakaian standar sudah termasuk.",
+      aturanDetail: ["Jarak tempuh 5 menit jalan kaki ke gerbang Undip", "Tersedia dapur bersama dan dispenser air minum di tiap lantai", "Jam tenang mulai pukul 22.30 WIB"],
+      kamar: [
+        { nama: "AC KM Luar (3 x 3 m)", spec: "AC, meja belajar, lemari, sirkulasi jendela koridor", harga: 1200000 },
+        { nama: "AC KM Dalam (3,5 x 3,5 m)", spec: "AC, KM dalam shower, meja luas, jendela luar", harga: 1550000 }
+      ],
+      peta: {
+        jalan: "Jl. Sirojudin",
+        utama: "Kampus Undip Tembalang",
+        jarak: "350 m (5 mnt)",
+        sekitar: ["Warung & Laundry 80 m", "Masjid Kampus 420 m", "Minimarket 110 m"]
+      }
+    },
+    {
+      id: "kos-7",
+      nama: "Kemang Pratama Suites",
+      kota: "Jakarta",
+      area: "Kemang Selatan, dekat area perkantoran",
+      tipe: "Campur",
+      harga: 2850000,
+      promoText: "",
+      promoNominal: 0,
+      rating: 4.9,
+      ulasan: 187,
+      sisa: 2,
+      tema: "warm-wood",
+      fasilitas: ["wifi", "ac", "km_dalam", "parkir", "laundry"],
+      aturan: "Cocok untuk pekerja muda dan mahasiswa pascasarjana. Pembersihan kamar dan ganti sprei seminggu sekali sudah termasuk. Listrik token per unit.",
+      aturanDetail: ["Parkir motor gratis, parkir mobil tersedia (+Rp200.000/bulan)", "Resepsionis dan keamanan 24 jam", "Bisa sewa bulanan tanpa ikatan tahunan"],
+      kamar: [
+        { nama: "Studio Deluxe (4 x 4 m)", spec: "AC, smart TV, kulkas mini, water heater, meja kerja", harga: 2850000 },
+        { nama: "Suite Balkon (4,5 x 5 m)", spec: "Balkon pribadi, sofa santai, pantry kecil, lemari built-in", harga: 3400000 }
+      ],
+      peta: {
+        jalan: "Jl. Kemang Raya",
+        utama: "Halte TransJakarta Kemang",
+        jarak: "500 m (6 mnt)",
+        sekitar: ["Area Kafe & Coworking 250 m", "Supermarket 320 m", "Klinik 400 m"]
+      }
+    },
+    {
+      id: "kos-8",
+      nama: "Kos Putra Cemara Lowokwaru",
+      kota: "Malang",
+      area: "Lowokwaru, 750 m dari Universitas Brawijaya",
+      tipe: "Putra",
+      harga: 720000,
+      promoText: "",
+      promoNominal: 0,
+      rating: 4.6,
+      ulasan: 51,
+      sisa: 9,
+      tema: "bandung-mist",
+      fasilitas: ["wifi", "parkir", "dapur"],
+      aturan: "Khusus putra. Udara sejuk dengan ventilasi silang ke halaman belakang. Harga sudah termasuk air, WiFi, dan listrik pemakaian wajar (laptop, lampu, kipas).",
+      aturanDetail: ["Tambahan biaya Rp40.000/bln hanya jika membawa rice cooker atau dispenser pribadi", "Parkir motor muat hingga 20 unit dengan gerbang gembok ganda", "Lingkungan tenang di dalam gang bersih"],
+      kamar: [
+        { nama: "Mahasiswa Standar (3 x 3 m)", spec: "Kasur, meja belajar, lemari kayu, jendela halaman", harga: 720000 },
+        { nama: "Besar KM Dalam (3,5 x 3,5 m)", spec: "KM dalam kloset duduk, lemari besar, rak buku", harga: 1050000 }
+      ],
+      peta: {
+        jalan: "Jl. Watugong",
+        utama: "Gerbang Veteran UB",
+        jarak: "750 m (9 mnt)",
+        sekitar: ["Pujasera Mahasiswa 140 m", "Fotokopi 24 jam 100 m", "Minimarket 220 m"]
+      }
+    },
+    {
+      id: "kos-9",
+      nama: "Paviliun Putri Sagan",
+      kota: "Yogyakarta",
+      area: "Sagan, 950 m dari UGM dan UNY",
+      tipe: "Putri",
+      harga: 1380000,
+      promoText: "Hemat Rp130 rb bulan 1",
+      promoNominal: 130000,
+      rating: 4.8,
+      ulasan: 119,
+      sisa: 1,
+      tema: "terracotta-sun",
+      fasilitas: ["wifi", "ac", "km_dalam", "dapur", "laundry"],
+      aturan: "Khusus putri, maksimal 1 penghuni per kamar. Termasuk air, WiFi 100 Mbps, dapur bersih bersama, dan kulkas. Listrik token per kamar.",
+      aturanDetail: ["Akses kartu pintu depan sampai pukul 22.30 WIB (izin lembur tugas bisa dikonfirmasi ke ibu kos)", "Tersedia ruang belajar bersama yang tenang", "Bebas biaya administrasi saat masuk"],
+      kamar: [
+        { nama: "Paviliun AC (3,5 x 4 m)", spec: "AC, KM dalam water heater, meja belajar, lemari cermin", harga: 1380000 },
+        { nama: "Paviliun Teras (4 x 4 m)", spec: "Teras duduk pribadi, jendela besar, kasur queen", harga: 1680000 }
+      ],
+      peta: {
+        jalan: "Jl. Prof. Yohanes",
+        utama: "Bundaran UGM",
+        jarak: "950 m (11 mnt)",
+        sekitar: ["Galeria Mall 450 m", "Apotek & Minimarket 160 m", "Warung Sehat 120 m"]
+      }
+    },
+    {
+      id: "kos-10",
+      nama: "Kos Putra Dipatiukur 14",
+      kota: "Bandung",
+      area: "Dipatiukur, 500 m dari Unpad dan ITB",
+      tipe: "Putra",
+      harga: 1150000,
+      promoText: "",
+      promoNominal: 0,
+      rating: 4.7,
+      ulasan: 84,
+      sisa: 3,
+      tema: "coastal-light",
+      fasilitas: ["wifi", "km_dalam", "parkir", "dapur"],
+      aturan: "Khusus putra. Gerbang dikunci pukul 23.00 WIB, setiap penghuni memegang kunci akses. Listrik pemakaian wajar, air, dan WiFi sudah termasuk.",
+      aturanDetail: ["Dapur bersama bersih dengan kompor 2 tungku", "Sangat dekat pusat jajanan malam Dipatiukur", "Tidak diperkenankan membawa hewan peliharaan"],
+      kamar: [
+        { nama: "Standar KM Dalam (3 x 3,5 m)", spec: "KM dalam, kasur springbed, meja belajar, lemari", harga: 1150000 },
+        { nama: "Sudut Jendela (3,5 x 4 m)", spec: "Dua jendela sirkulasi sejuk, rak buku tinggi, KM dalam", harga: 1350000 }
+      ],
+      peta: {
+        jalan: "Jl. Dipati Ukur",
+        utama: "Kampus Unpad Dipatiukur",
+        jarak: "500 m (6 mnt)",
+        sekitar: ["Taman Ganesha 650 m", "Angkringan & Warung 70 m", "Laundry 110 m"]
+      }
+    }
+  ];
+
+  /* -----------------------------------------------------------
+     5. APPLICATION STATE
+  ----------------------------------------------------------- */
+  let favorites = new Set(loadStore(KEYS.FAV, []));
+  let bookings = loadStore(KEYS.BOOKINGS, []);
+  let customKos = loadStore(KEYS.CUSTOM_KOS, []);
+  let stockOverrides = loadStore(KEYS.STOCK, {});
+
+  let currentView = "beranda";
+  const activeFacilities = new Set();
+  let currentDialogKosId = null;
+  let currentRoomIdx = 0;
+  let currentGalleryView = "bedroom";
+  let lastTriggerEl = null;
+  let toastTimer = null;
+
+  /* -----------------------------------------------------------
+     6. HELPERS
+  ----------------------------------------------------------- */
+  function rupiah(n) {
+    return "Rp" + Math.round(Number(n) || 0).toLocaleString("id-ID");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getAllKos() {
+    const merged = [...customKos, ...SEED_KOS];
+    return merged.map((k) => {
+      const overridden = Object.prototype.hasOwnProperty.call(stockOverrides, k.id)
+        ? stockOverrides[k.id]
+        : k.sisa;
+      return { ...k, sisa: Math.max(0, Number(overridden)) };
+    });
+  }
+
+  function getKosById(id) {
+    return getAllKos().find((k) => k.id === id) || null;
+  }
+
+  function tomorrowIso() {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDateId(iso) {
+    if (!iso) return "-";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return iso;
+    const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const mIdx = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+    return `${Number(parts[2])} ${months[mIdx]} ${parts[0]}`;
+  }
+
+  function generateBookingCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let rand = "";
+    for (let i = 0; i < 4; i++) {
+      rand += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const year = new Date().getFullYear();
+    return `MYK-${year}-${rand}`;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 3200);
+  }
+
+  function copyToClipboard(text, btnEl) {
+    const done = () => {
+      showToast(`Kode ${text} disalin ke papan klip.`);
+      if (btnEl) {
+        const old = btnEl.textContent;
+        btnEl.textContent = "Tersalin";
+        setTimeout(() => { btnEl.textContent = old; }, 1600);
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    cb();
+  }
+
+  /* -----------------------------------------------------------
+     7. NAVIGATION (DESKTOP + MOBILE BOTTOM NAV)
+  ----------------------------------------------------------- */
+  const VIEW_LABELS = {
+    beranda: "Beranda",
+    favorit: "Favorit",
+    booking: "Booking Saya",
+    pemilik: "Panel Pemilik"
+  };
+
+  function updateNavBadges() {
+    const favSize = favorites.size;
+    const activeBookSize = bookings.filter((b) => b.status === "Terkonfirmasi").length;
+
+    const navFav = document.getElementById("navFavCount");
+    const mFav = document.getElementById("mFavCount");
+    navFav.textContent = favSize;
+    mFav.textContent = favSize;
+    navFav.hidden = favSize === 0;
+    mFav.hidden = favSize === 0;
+
+    const navBook = document.getElementById("navBookCount");
+    const mBook = document.getElementById("mBookCount");
+    navBook.textContent = activeBookSize;
+    mBook.textContent = activeBookSize;
+    navBook.hidden = activeBookSize === 0;
+    mBook.hidden = activeBookSize === 0;
+  }
+
+  function switchView(viewName, scrollTop) {
+    if (!VIEW_LABELS[viewName]) viewName = "beranda";
+    currentView = viewName;
+
+    document.querySelectorAll("[data-view-panel]").forEach((panel) => {
+      panel.hidden = panel.dataset.viewPanel !== viewName;
+    });
+
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      if (btn.dataset.view === viewName) {
+        btn.setAttribute("aria-current", "page");
+      } else {
+        btn.removeAttribute("aria-current");
+      }
+    });
+
+    document.getElementById("mobilePageLabel").textContent = VIEW_LABELS[viewName];
+
+    if (viewName === "beranda") renderCatalog();
+    if (viewName === "favorit") renderFavorites();
+    if (viewName === "booking") renderBookings();
+    if (viewName === "pemilik") renderOwnerListings();
+
+    if (scrollTop !== false) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  /* -----------------------------------------------------------
+     8. RENDER: FILTER CHIPS, CITY SELECT, POPULAR AREAS
+  ----------------------------------------------------------- */
+  function initFacilityChips() {
+    document.querySelectorAll("#facilityChips .chip").forEach((chip) => {
+      const key = chip.dataset.fac;
+      const meta = FACILITY_META[key];
+      if (!meta) return;
+      chip.innerHTML = `${meta.svg}<span>${meta.label}</span>`;
+      chip.addEventListener("click", () => {
+        if (activeFacilities.has(key)) {
+          activeFacilities.delete(key);
+          chip.setAttribute("aria-pressed", "false");
+        } else {
+          activeFacilities.add(key);
+          chip.setAttribute("aria-pressed", "true");
+        }
+        renderCatalog();
+      });
+    });
+  }
+
+  function populateCitySelect() {
+    const select = document.getElementById("fKota");
+    const prev = select.value;
+    const cities = [...new Set(getAllKos().map((k) => k.kota))].sort((a, b) => a.localeCompare(b, "id"));
+    select.innerHTML = '<option value="">Semua kota</option>' +
+      cities.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    if (cities.includes(prev)) select.value = prev;
+  }
+
+  function renderPopularAreas() {
+    const all = getAllKos();
+    const cityOrder = ["Depok", "Yogyakarta", "Bandung", "Jakarta", "Surabaya", "Semarang", "Malang"];
+    const hints = {
+      Depok: "sekitar UI dan Margonda",
+      Yogyakarta: "sekitar UGM, Pogung, dan Sagan",
+      Bandung: "Dago, Dipatiukur, sekitar ITB dan Unpad",
+      Jakarta: "Tebet dan Kemang",
+      Surabaya: "Gebang, sekitar ITS",
+      Semarang: "Tembalang, sekitar Undip",
+      Malang: "Lowokwaru, sekitar UB"
+    };
+    const rows = cityOrder
+      .map((city) => {
+        const matches = all.filter((k) => k.kota === city);
+        if (!matches.length) return "";
+        const minPrice = Math.min(...matches.map((k) => k.harga));
+        return `<li>
+          <button type="button" data-area="${escapeHtml(city)}">
+            ${escapeHtml(city)}: ${escapeHtml(hints[city] || "area kampus dan kantor")}
+            <span>Mulai ${rupiah(minPrice)}/bln</span>
+          </button>
+        </li>`;
+      })
+      .join("");
+    const listEl = document.getElementById("areaList");
+    listEl.innerHTML = rows;
+    listEl.querySelectorAll("[data-area]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("fKota").value = btn.dataset.area;
+        document.getElementById("fKeyword").value = "";
+        renderCatalog();
+        document.getElementById("katalog").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+  /* -----------------------------------------------------------
+     9. CARD TEMPLATE & CATALOG RENDERING
+  ----------------------------------------------------------- */
+  function createKosCardHtml(k) {
+    const isFav = favorites.has(k.id);
+    const hasAc = k.fasilitas.includes("ac");
+    const imgSrc = buildRoomSvg(k.tema, "bedroom", hasAc);
+    const tipeClass = k.tipe.toLowerCase();
+
+    const promoHtml = k.promoText
+      ? `<span class="badge-promo">${escapeHtml(k.promoText)}</span>`
+      : "";
+
+    const ratingHtml = k.rating !== null && k.rating !== undefined
+      ? `<span class="kos-rating">${starSvg()} ${Number(k.rating).toFixed(1)} <span>(${k.ulasan} ulasan contoh)</span></span>`
+      : `<span class="kos-new-tag">Baru terdaftar</span>`;
+
+    let availClass = "kos-avail";
+    let availText = `Sisa ${k.sisa} kamar`;
+    if (k.sisa === 0) {
+      availClass += " full";
+      availText = "Kamar penuh";
+    } else if (k.sisa <= 2) {
+      availClass += " low";
+      availText = `Hampir habis: sisa ${k.sisa} kamar`;
+    }
+
+    const facItems = k.fasilitas.slice(0, 5).map((fKey) => {
+      const meta = FACILITY_META[fKey];
+      if (!meta) return "";
+      const txt = meta.shortLabel || meta.label;
+      return `<li class="kos-fac-item">${meta.svg}<span>${escapeHtml(txt)}</span></li>`;
+    }).join("");
+
+    const normalPriceHtml = k.promoNominal > 0
+      ? `<span class="kos-price-old">${rupiah(k.harga + k.promoNominal)}</span>`
+      : "";
+
+    return `<article class="kos-card" data-kos-card="${escapeHtml(k.id)}">
+      <div class="kos-media">
+        <img src="${imgSrc}" width="800" height="500" decoding="async" alt="Ilustrasi kamar ${escapeHtml(k.nama)} di ${escapeHtml(k.kota)}">
+        ${promoHtml}
+        <button
+          type="button"
+          class="fav-btn"
+          data-fav-toggle="${escapeHtml(k.id)}"
+          aria-pressed="${isFav ? "true" : "false"}"
+          aria-label="${isFav ? "Hapus " + escapeHtml(k.nama) + " dari Favorit" : "Simpan " + escapeHtml(k.nama) + " ke Favorit"}"
+        >${heartSvg(isFav)}</button>
+      </div>
+      <div class="kos-body">
+        <div class="kos-top">
+          <div>
+            <h3 class="kos-name">${escapeHtml(k.nama)}</h3>
+            <p class="kos-loc">${escapeHtml(k.kota)}, ${escapeHtml(k.area)}</p>
+          </div>
+          <span class="badge-tipe ${escapeHtml(tipeClass)}">${escapeHtml(k.tipe)}</span>
+        </div>
+        <div class="kos-meta-row">
+          ${ratingHtml}
+          <span class="${availClass}">${availText}</span>
+        </div>
+        <ul class="kos-fac-list" aria-label="Fasilitas utama">${facItems}</ul>
+        <div class="kos-foot">
+          <div class="kos-price">
+            ${normalPriceHtml}
+            <strong>${rupiah(k.harga)}</strong>
+            <span class="unit">per bulan</span>
+          </div>
+          <button type="button" class="btn btn-dark btn-sm" data-open-detail="${escapeHtml(k.id)}">Lihat Detail</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function bindCardActions(container) {
+    container.querySelectorAll("[data-open-detail]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openDetailDialog(btn.dataset.openDetail, btn);
+      });
+    });
+
+    container.querySelectorAll("[data-fav-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        toggleFavorite(btn.dataset.favToggle);
+      });
+    });
+  }
+
+  function getActiveFilters() {
+    const keyword = document.getElementById("fKeyword").value.trim().toLowerCase();
+    const kota = document.getElementById("fKota").value;
+    const hargaRange = document.getElementById("fHarga").value;
+    const tipe = document.getElementById("fTipe").value;
+    const sort = document.getElementById("fSort").value;
+    let minHarga = 0;
+    let maxHarga = Infinity;
+    if (hargaRange) {
+      const parts = hargaRange.split("-");
+      minHarga = Number(parts[0]) || 0;
+      maxHarga = Number(parts[1]) || Infinity;
+    }
+    return { keyword, kota, hargaRange, minHarga, maxHarga, tipe, sort };
+  }
+
+  function renderCatalog() {
+    const f = getActiveFilters();
+    const all = getAllKos();
+
+    let list = all.filter((k) => {
+      if (f.kota && k.kota !== f.kota) return false;
+      if (f.tipe && k.tipe !== f.tipe) return false;
+      if (f.hargaRange && (k.harga < f.minHarga || k.harga > f.maxHarga)) return false;
+      if (f.keyword) {
+        const haystack = `${k.nama} ${k.kota} ${k.area} ${k.tipe} ${k.aturan}`.toLowerCase();
+        if (!haystack.includes(f.keyword)) return false;
+      }
+      for (const fac of activeFacilities) {
+        if (!k.fasilitas.includes(fac)) return false;
+      }
+      return true;
+    });
+
+    if (f.sort === "murah") {
+      list.sort((a, b) => a.harga - b.harga);
+    } else if (f.sort === "mahal") {
+      list.sort((a, b) => b.harga - a.harga);
+    } else if (f.sort === "rating") {
+      list.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.ulasan || 0) - (a.ulasan || 0));
+    } else if (f.sort === "sisa") {
+      list.sort((a, b) => b.sisa - a.sisa);
+    } else {
+      // Rekomendasi: kos baru pemilik muncul di atas, diikuti skor rating * log(ulasan)
+      list.sort((a, b) => {
+        if (a.isUserAdded && !b.isUserAdded) return -1;
+        if (!a.isUserAdded && b.isUserAdded) return 1;
+        const sa = (a.rating || 4.5) * Math.log((a.ulasan || 10) + 1);
+        const sb = (b.rating || 4.5) * Math.log((b.ulasan || 10) + 1);
+        return sb - sa;
+      });
+    }
+
+    const hasAnyFilter = Boolean(f.keyword || f.kota || f.hargaRange || f.tipe || activeFacilities.size > 0);
+    document.getElementById("resetInlineBtn").hidden = !hasAnyFilter;
+    document.getElementById("resultCount").textContent = list.length;
+
+    const grid = document.getElementById("kosGrid");
+    const empty = document.getElementById("emptyState");
+
+    if (list.length === 0) {
+      grid.innerHTML = "";
+      empty.hidden = false;
+      const reasons = [];
+      if (f.keyword) reasons.push(`kata kunci "${f.keyword}"`);
+      if (f.kota) reasons.push(`kota ${f.kota}`);
+      if (f.tipe) reasons.push(`tipe ${f.tipe}`);
+      if (f.hargaRange) reasons.push("rentang harga terpilih");
+      if (activeFacilities.size) {
+        const names = [...activeFacilities].map((k) => FACILITY_META[k].label).join(", ");
+        reasons.push(`fasilitas ${names}`);
+      }
+      document.getElementById("emptyReason").textContent = reasons.length
+        ? `Filter aktif (${reasons.join(", ")}) menghasilkan nol kos. Longgarkan salah satu syarat atau hapus semua filter.`
+        : "Belum ada listing kos yang tersedia saat ini.";
+    } else {
+      empty.hidden = true;
+      grid.innerHTML = list.map(createKosCardHtml).join("");
+      bindCardActions(grid);
+    }
+  }
+
+  function resetAllFilters() {
+    document.getElementById("searchForm").reset();
+    document.getElementById("fSort").value = "rekomendasi";
+    activeFacilities.clear();
+    document.querySelectorAll("#facilityChips .chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+    renderCatalog();
+    showToast("Semua filter pencarian dihapus.");
+  }
+
+  /* -----------------------------------------------------------
+     10. FAVORITES
+  ----------------------------------------------------------- */
+  function toggleFavorite(kosId) {
+    const kos = getKosById(kosId);
+    if (!kos) return;
+
+    if (favorites.has(kosId)) {
+      favorites.delete(kosId);
+      showToast(`${kos.nama} dihapus dari Favorit.`);
+    } else {
+      favorites.add(kosId);
+      showToast(`${kos.nama} disimpan ke Favorit.`);
+    }
+    saveStore(KEYS.FAV, [...favorites]);
+    updateNavBadges();
+
+    if (currentView === "beranda") renderCatalog();
+    if (currentView === "favorit") renderFavorites();
+    if (currentDialogKosId === kosId) syncDialogFavButton(kos);
+  }
+
+  function renderFavorites() {
+    const favList = getAllKos().filter((k) => favorites.has(k.id));
+    const grid = document.getElementById("favGrid");
+    const empty = document.getElementById("favEmpty");
+    const sub = document.getElementById("favSub");
+
+    sub.textContent = favList.length
+      ? `${favList.length} kos tersimpan di perangkat ini. Buka detail untuk membandingkan tipe kamar dan langsung booking.`
+      : "Kamar kos yang kamu tandai tersimpan di browser ini agar mudah dibandingkan kembali.";
+
+    if (favList.length === 0) {
+      grid.innerHTML = "";
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+      grid.innerHTML = favList.map(createKosCardHtml).join("");
+      bindCardActions(grid);
+    }
+  }
+
+  /* -----------------------------------------------------------
+     11. DETAIL DIALOG + GALLERY + ROOM TIERS + BOOKING CALCULATOR
+  ----------------------------------------------------------- */
+  const detailDialog = document.getElementById("detailDialog");
+
+  function syncDialogFavButton(kos) {
+    const btn = document.getElementById("dFavBtn");
+    const isFav = favorites.has(kos.id);
+    btn.innerHTML = heartSvg(isFav);
+    btn.setAttribute("aria-pressed", isFav ? "true" : "false");
+    btn.setAttribute("aria-label", isFav ? `Hapus ${kos.nama} dari Favorit` : `Simpan ${kos.nama} ke Favorit`);
+  }
+
+  function renderDialogGallery(kos, viewKey) {
+    currentGalleryView = viewKey;
+    const hasAc = kos.fasilitas.includes("ac");
+    const views = [
+      { key: "bedroom", label: "Kamar Tidur", caption: `Tampilan kamar tidur utama di ${kos.nama}` },
+      { key: "study", label: "Sudut Belajar", caption: `Area meja belajar, rak buku, dan lemari pakaian` },
+      { key: "bath", label: "Kamar Mandi", caption: kos.fasilitas.includes("km_dalam") ? "Kamar mandi dalam dengan shower dan cermin" : "Area kamar mandi bersih dan wastafel" }
+    ];
+
+    const active = views.find((v) => v.key === viewKey) || views[0];
+    const mainImg = document.getElementById("dMainImg");
+    mainImg.src = buildRoomSvg(kos.tema, active.key, hasAc);
+    mainImg.alt = active.caption;
+    document.getElementById("dMainCaption").textContent = active.caption;
+
+    const thumbsEl = document.getElementById("dThumbs");
+    thumbsEl.innerHTML = views.map((v) => `
+      <button type="button" class="thumb-btn" data-gview="${v.key}" aria-pressed="${v.key === active.key ? "true" : "false"}">
+        <img src="${buildRoomSvg(kos.tema, v.key, hasAc)}" width="320" height="200" alt="${escapeHtml(v.label)}">
+        <span>${escapeHtml(v.label)}</span>
+      </button>
+    `).join("");
+
+    thumbsEl.querySelectorAll("[data-gview]").forEach((btn) => {
+      btn.addEventListener("click", () => renderDialogGallery(kos, btn.dataset.gview));
+    });
+  }
+
+  function renderDialogRooms(kos) {
+    const rooms = kos.kamar && kos.kamar.length
+      ? kos.kamar
+      : [{ nama: "Kamar Standar", spec: "Tipe kamar utama sesuai fasilitas terdaftar", harga: kos.harga }];
+
+    if (currentRoomIdx >= rooms.length) currentRoomIdx = 0;
+
+    const roomListEl = document.getElementById("dRoomList");
+    roomListEl.innerHTML = rooms.map((r, idx) => `
+      <button type="button" class="room-option" data-room-idx="${idx}" aria-pressed="${idx === currentRoomIdx ? "true" : "false"}">
+        <span>
+          <strong>${escapeHtml(r.nama)}</strong>
+          <small>${escapeHtml(r.spec)}</small>
+        </span>
+        <span class="room-price">${rupiah(r.harga)}</span>
+      </button>
+    `).join("");
+
+    roomListEl.querySelectorAll("[data-room-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentRoomIdx = Number(btn.dataset.roomIdx);
+        renderDialogRooms(kos);
+        updateBookingCalculator(kos);
+      });
+    });
+
+    const chosen = rooms[currentRoomIdx];
+    document.getElementById("dSelectedPrice").textContent = rupiah(chosen.harga);
+    document.getElementById("bSelectedLabel").textContent = `${kos.nama}, tipe ${chosen.nama} (${rupiah(chosen.harga)}/bulan)`;
+  }
+
+  function calculateBookingPrice(kos, roomIdx, duration) {
+    const rooms = kos.kamar && kos.kamar.length ? kos.kamar : [{ nama: "Kamar Standar", harga: kos.harga }];
+    const room = rooms[roomIdx] || rooms[0];
+    const base = room.harga * duration;
+    const promo = kos.promoNominal > 0 ? Math.min(kos.promoNominal, room.harga) : 0;
+    const durRate = duration >= 12 ? 0.10 : duration >= 6 ? 0.05 : 0;
+    const durDiscount = Math.round(base * durRate);
+    const total = Math.max(0, base - promo - durDiscount);
+    return { room, base, promo, durRate, durDiscount, total };
+  }
+
+  function updateBookingCalculator(kos) {
+    const duration = Number(document.getElementById("bDurasi").value || 1);
+    const calc = calculateBookingPrice(kos, currentRoomIdx, duration);
+
+    document.getElementById("cBaseLabel").textContent = `${calc.room.nama} (${duration} bulan x ${rupiah(calc.room.harga)})`;
+    document.getElementById("cBaseVal").textContent = rupiah(calc.base);
+
+    const promoRow = document.getElementById("cPromoRow");
+    if (calc.promo > 0) {
+      promoRow.hidden = false;
+      document.getElementById("cPromoLabel").textContent = kos.promoText || "Promo bulan pertama";
+      document.getElementById("cPromoVal").textContent = "-" + rupiah(calc.promo);
+    } else {
+      promoRow.hidden = true;
+    }
+
+    const durRow = document.getElementById("cDurRow");
+    if (calc.durDiscount > 0) {
+      durRow.hidden = false;
+      document.getElementById("cDurLabel").textContent = `Potongan sewa ${duration} bulan (${Math.round(calc.durRate * 100)}%)`;
+      document.getElementById("cDurVal").textContent = "-" + rupiah(calc.durDiscount);
+    } else {
+      durRow.hidden = true;
+    }
+
+    document.getElementById("cTotalVal").textContent = rupiah(calc.total);
+  }
+
+  function clearBookingErrors() {
+    ["errBNama", "errBPhone", "errBMasuk"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.hidden = true;
+      el.textContent = "";
+    });
+  }
+
+  function openDetailDialog(kosId, triggerEl) {
+    const kos = getKosById(kosId);
+    if (!kos) return;
+
+    currentDialogKosId = kosId;
+    currentRoomIdx = 0;
+    lastTriggerEl = triggerEl || document.activeElement;
+
+    document.getElementById("dNama").textContent = kos.nama;
+    document.getElementById("dSubLoc").textContent = `${kos.kota}, ${kos.area}`;
+    syncDialogFavButton(kos);
+
+    renderDialogGallery(kos, "bedroom");
+
+    // Badges
+    const badgesEl = document.getElementById("dBadges");
+    badgesEl.innerHTML = `<span class="badge-tipe ${escapeHtml(kos.tipe.toLowerCase())}">Kos ${escapeHtml(kos.tipe)}</span>` +
+      (kos.promoText ? `<span class="promo-inline">${escapeHtml(kos.promoText)}</span>` : "");
+
+    // Rating
+    const ratingRow = document.getElementById("dRatingRow");
+    ratingRow.innerHTML = kos.rating !== null && kos.rating !== undefined
+      ? `<span class="kos-rating">${starSvg()} ${Number(kos.rating).toFixed(1)} <span>(${kos.ulasan} ulasan contoh)</span></span>`
+      : `<span class="kos-new-tag">Baru terdaftar melalui Panel Pemilik</span>`;
+
+    // Availability
+    const availEl = document.getElementById("dAvailRow");
+    if (kos.sisa === 0) {
+      availEl.className = "kos-avail full";
+      availEl.textContent = "Saat ini seluruh kamar penuh";
+    } else if (kos.sisa <= 2) {
+      availEl.className = "kos-avail low";
+      availEl.textContent = `Hampir habis: tersisa ${kos.sisa} kamar`;
+    } else {
+      availEl.className = "kos-avail";
+      availEl.textContent = `Tersedia ${kos.sisa} kamar siap huni`;
+    }
+
+    // Room types
+    renderDialogRooms(kos);
+
+    // Facilities full
+    const facEl = document.getElementById("dFacList");
+    facEl.innerHTML = kos.fasilitas.map((key) => {
+      const m = FACILITY_META[key];
+      if (!m) return "";
+      return `<li>${m.svg}<span>${escapeHtml(m.label)}</span></li>`;
+    }).join("");
+
+    // Rules
+    document.getElementById("dAturanMain").textContent = kos.aturan;
+    const ruleItems = kos.aturanDetail && kos.aturanDetail.length
+      ? kos.aturanDetail
+      : ["Pembayaran bulan pertama dilakukan saat konfirmasi check-in", "Harap membawa kartu identitas asli (KTP atau KTM) saat tiba"];
+    document.getElementById("dAturanList").innerHTML = ruleItems.map((r) => `<li>${escapeHtml(r)}</li>`).join("");
+
+    // Schematic map
+    const mapImg = document.getElementById("dMapImg");
+    mapImg.src = buildSchematicMapSvg(kos);
+    mapImg.alt = `Peta skematik lokasi ${kos.nama} di ${kos.kota}`;
+    const landmarksEl = document.getElementById("dLandmarks");
+    const m = kos.peta || { jalan: kos.kota, utama: kos.area, jarak: "Dekat kampus", sekitar: [] };
+    landmarksEl.innerHTML = `<span><strong>Akses utama:</strong> ${escapeHtml(m.jalan)}</span>` +
+      `<span><strong>Patokan:</strong> ${escapeHtml(m.utama)} (${escapeHtml(m.jarak)})</span>` +
+      (m.sekitar || []).map((s) => `<span>${escapeHtml(s)}</span>`).join("");
+
+    // Reset booking form state
+    const bForm = document.getElementById("bookingForm");
+    bForm.reset();
+    bForm.hidden = false;
+    const minDate = tomorrowIso();
+    const dateInput = document.getElementById("bMasuk");
+    dateInput.min = minDate;
+    dateInput.value = minDate;
+    clearBookingErrors();
+    document.getElementById("voucherBox").hidden = true;
+
+    const submitBtn = document.getElementById("bSubmitBtn");
+    const scrollBtn = document.getElementById("scrollToBookingBtn");
+    const stockHint = document.getElementById("bStockHint");
+    if (kos.sisa <= 0) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Kamar Sedang Penuh";
+      scrollBtn.disabled = true;
+      scrollBtn.textContent = "Kamar Penuh";
+      stockHint.textContent = "Kamar tidak tersedia. Jika kamu sebelumnya memesan di sini, membatalkan di Booking Saya akan membuka kamar kembali.";
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Konfirmasi Booking";
+      scrollBtn.disabled = false;
+      scrollBtn.textContent = "Booking Kamar Ini";
+      stockHint.textContent = "Kode booking langsung diterbitkan dan tersimpan di halaman Booking Saya.";
+    }
+
+    updateBookingCalculator(kos);
+
+    if (typeof detailDialog.showModal === "function") {
+      if (!detailDialog.open) detailDialog.showModal();
+    } else {
+      detailDialog.setAttribute("open", "");
+    }
+    document.getElementById("dialogScroll").scrollTop = 0;
+  }
+
+  function closeDetailDialog() {
+    if (detailDialog.open) {
+      detailDialog.close();
+    } else {
+      detailDialog.removeAttribute("open");
+    }
+    currentDialogKosId = null;
+    if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+      lastTriggerEl.focus();
+    }
+  }
+
+  /* -----------------------------------------------------------
+     12. BOOKING SUBMIT & BOOKING SAYA VIEW
+  ----------------------------------------------------------- */
+  function handleBookingSubmit(e) {
+    e.preventDefault();
+    const kos = getKosById(currentDialogKosId);
+    if (!kos || kos.sisa <= 0) return;
+
+    clearBookingErrors();
+    const tenantName = document.getElementById("bNama").value.trim();
+    const tenantPhone = document.getElementById("bPhone").value.trim();
+    const checkIn = document.getElementById("bMasuk").value;
+    const duration = Number(document.getElementById("bDurasi").value || 1);
+    const notes = document.getElementById("bCatatan").value.trim();
+
+    let valid = true;
+    if (tenantName.length < 3) {
+      const err = document.getElementById("errBNama");
+      err.textContent = "Isi nama lengkap penyewa minimal 3 karakter.";
+      err.hidden = false;
+      valid = false;
+    }
+    const cleanPhone = tenantPhone.replace(/[\s-]/g, "");
+    if (!/^(\+62|62|0)8[0-9]{7,12}$/.test(cleanPhone)) {
+      const err = document.getElementById("errBPhone");
+      err.textContent = "Masukkan nomor WhatsApp Indonesia yang valid, misalnya 081234567890.";
+      err.hidden = false;
+      valid = false;
+    }
+    if (!checkIn) {
+      const err = document.getElementById("errBMasuk");
+      err.textContent = "Pilih tanggal rencana masuk kos.";
+      err.hidden = false;
+      valid = false;
+    }
+    if (!valid) return;
+
+    const calc = calculateBookingPrice(kos, currentRoomIdx, duration);
+    const code = generateBookingCode();
+
+    const record = {
+      code,
+      kosId: kos.id,
+      kosName: kos.nama,
+      kosCity: kos.kota,
+      kosArea: kos.area,
+      roomType: calc.room.nama,
+      monthlyPrice: calc.room.harga,
+      promoDiscount: calc.promo,
+      durationDiscount: calc.durDiscount,
+      duration,
+      total: calc.total,
+      tenantName,
+      tenantPhone,
+      checkIn,
+      notes,
+      status: "Terkonfirmasi",
+      createdAt: new Date().toISOString()
+    };
+
+    bookings.unshift(record);
+    saveStore(KEYS.BOOKINGS, bookings);
+
+    // Update room availability
+    stockOverrides[kos.id] = Math.max(0, kos.sisa - 1);
+    saveStore(KEYS.STOCK, stockOverrides);
+
+    updateNavBadges();
+    renderCatalog();
+    if (currentView === "favorit") renderFavorites();
+
+    // Update dialog header availability & show voucher
+    const updatedKos = getKosById(kos.id);
+    const availEl = document.getElementById("dAvailRow");
+    if (updatedKos.sisa === 0) {
+      availEl.className = "kos-avail full";
+      availEl.textContent = "Saat ini seluruh kamar penuh";
+    } else if (updatedKos.sisa <= 2) {
+      availEl.className = "kos-avail low";
+      availEl.textContent = `Hampir habis: tersisa ${updatedKos.sisa} kamar`;
+    } else {
+      availEl.className = "kos-avail";
+      availEl.textContent = `Tersedia ${updatedKos.sisa} kamar siap huni`;
+    }
+
+    document.getElementById("bookingForm").hidden = true;
+    const voucherBox = document.getElementById("voucherBox");
+    document.getElementById("vCode").textContent = code;
+    document.getElementById("vSummary").textContent =
+      `Atas nama ${tenantName} untuk ${kos.nama} (${calc.room.nama}), masuk ${formatDateId(checkIn)} selama ${duration} bulan. Total ${rupiah(calc.total)}.`;
+    voucherBox.hidden = false;
+    voucherBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    showToast(`Booking berhasil dengan kode ${code}.`);
+  }
+
+  function renderBookings() {
+    const listEl = document.getElementById("bookingList");
+    const emptyEl = document.getElementById("bookingEmpty");
+
+    if (bookings.length === 0) {
+      listEl.innerHTML = "";
+      emptyEl.hidden = false;
+      return;
+    }
+
+    emptyEl.hidden = true;
+    listEl.innerHTML = bookings.map((b) => {
+      const isCancelled = b.status === "Dibatalkan";
+      const kosExists = Boolean(getKosById(b.kosId));
+      return `<article class="booking-card">
+        <div class="booking-head">
+          <div class="booking-code-block">
+            <span class="label">Kode Booking</span>
+            <span class="booking-code">${escapeHtml(b.code)}</span>
+          </div>
+          <span class="status-pill ${isCancelled ? "cancelled" : ""}">${escapeHtml(b.status)}</span>
+        </div>
+        <div>
+          <h3 style="font-size:19px;font-weight:800">${escapeHtml(b.kosName)}</h3>
+          <p style="font-size:14.5px;color:var(--ink-soft);margin-top:2px">${escapeHtml(b.kosCity)}, ${escapeHtml(b.kosArea)}</p>
+        </div>
+        <div class="booking-grid">
+          <div class="booking-kv">
+            <span>Nama penyewa</span>
+            <strong>${escapeHtml(b.tenantName)}</strong>
+          </div>
+          <div class="booking-kv">
+            <span>Tipe kamar</span>
+            <strong>${escapeHtml(b.roomType)}</strong>
+          </div>
+          <div class="booking-kv">
+            <span>Tanggal masuk</span>
+            <strong>${escapeHtml(formatDateId(b.checkIn))}</strong>
+          </div>
+          <div class="booking-kv">
+            <span>Durasi sewa</span>
+            <strong>${b.duration} bulan</strong>
+          </div>
+        </div>
+        ${b.notes ? `<p style="font-size:14px;color:var(--ink-soft);background:var(--cream);padding:10px 12px;border-radius:var(--radius-s)"><strong>Catatan:</strong> ${escapeHtml(b.notes)}</p>` : ""}
+        <div class="booking-foot">
+          <div class="booking-total">
+            <span>Total sewa (${b.duration} bulan)</span>
+            <strong>${rupiah(b.total)}</strong>
+          </div>
+          <div class="booking-actions">
+            <button type="button" class="btn btn-dark btn-sm" data-copy-code="${escapeHtml(b.code)}">Salin Kode</button>
+            ${kosExists ? `<button type="button" class="btn btn-ghost btn-sm" data-book-detail="${escapeHtml(b.kosId)}">Lihat Kos</button>` : ""}
+            ${!isCancelled
+              ? `<button type="button" class="btn btn-danger-ghost btn-sm" data-cancel-booking="${escapeHtml(b.code)}">Batalkan Booking</button>`
+              : `<button type="button" class="btn btn-subtle btn-sm" data-remove-booking="${escapeHtml(b.code)}">Hapus Riwayat</button>`
+            }
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+
+    listEl.querySelectorAll("[data-copy-code]").forEach((btn) => {
+      btn.addEventListener("click", () => copyToClipboard(btn.dataset.copyCode, btn));
+    });
+
+    listEl.querySelectorAll("[data-book-detail]").forEach((btn) => {
+      btn.addEventListener("click", () => openDetailDialog(btn.dataset.bookDetail, btn));
+    });
+
+    listEl.querySelectorAll("[data-cancel-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const code = btn.dataset.cancelBooking;
+        const target = bookings.find((b) => b.code === code);
+        if (!target || target.status === "Dibatalkan") return;
+        target.status = "Dibatalkan";
+        saveStore(KEYS.BOOKINGS, bookings);
+
+        const kos = getKosById(target.kosId);
+        if (kos) {
+          stockOverrides[kos.id] = kos.sisa + 1;
+          saveStore(KEYS.STOCK, stockOverrides);
+        }
+        updateNavBadges();
+        renderBookings();
+        showToast(`Booking ${code} dibatalkan dan sisa kamar dikembalikan.`);
+      });
+    });
+
+    listEl.querySelectorAll("[data-remove-booking]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const code = btn.dataset.removeBooking;
+        bookings = bookings.filter((b) => b.code !== code);
+        saveStore(KEYS.BOOKINGS, bookings);
+        updateNavBadges();
+        renderBookings();
+        showToast(`Riwayat ${code} dihapus.`);
+      });
+    });
+  }
+
+  /* -----------------------------------------------------------
+     13. OWNER PANEL (ADD & MANAGE KOS IN LOCALSTORAGE)
+  ----------------------------------------------------------- */
+  function updateOwnerPreview() {
+    const selected = document.querySelector('#ownerThemePicker input[name="tema"]:checked');
+    const themeKey = selected ? selected.value : "warm-wood";
+    const acChecked = document.querySelector('#ownerFacGrid input[value="ac"]').checked;
+    document.getElementById("ownerPreviewImg").src = buildRoomSvg(themeKey, "bedroom", acChecked);
+  }
+
+  function clearOwnerErrors() {
+    ["errONama", "errOKota", "errOArea", "errOHarga", "errOSisa", "errOAturan"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.hidden = true;
+      el.textContent = "";
+    });
+  }
+
+  function handleOwnerSubmit(e) {
+    e.preventDefault();
+    clearOwnerErrors();
+    const feedback = document.getElementById("ownerFeedback");
+    feedback.hidden = true;
+
+    const nama = document.getElementById("oNama").value.trim();
+    const kota = document.getElementById("oKota").value.trim();
+    const tipe = document.getElementById("oTipe").value;
+    const area = document.getElementById("oArea").value.trim();
+    const harga = Number(document.getElementById("oHarga").value);
+    const sisa = Number(document.getElementById("oSisa").value);
+    const promoText = document.getElementById("oPromoText").value.trim();
+    const promoNominal = Number(document.getElementById("oPromoNominal").value || 0);
+    const aturan = document.getElementById("oAturan").value.trim();
+    const temaInput = document.querySelector('#ownerThemePicker input[name="tema"]:checked');
+    const tema = temaInput ? temaInput.value : "warm-wood";
+
+    const fasilitas = [...document.querySelectorAll('#ownerFacGrid input[name="fasilitas"]:checked')]
+      .map((cb) => cb.value);
+
+    let valid = true;
+    if (nama.length < 3) {
+      const el = document.getElementById("errONama");
+      el.textContent = "Masukkan nama kos minimal 3 karakter.";
+      el.hidden = false;
+      valid = false;
+    }
+    if (kota.length < 2) {
+      const el = document.getElementById("errOKota");
+      el.textContent = "Masukkan nama kota lokasi kos.";
+      el.hidden = false;
+      valid = false;
+    }
+    if (area.length < 4) {
+      const el = document.getElementById("errOArea");
+      el.textContent = "Tulis nama area atau patokan jarak dari kampus/stasiun.";
+      el.hidden = false;
+      valid = false;
+    }
+    if (!Number.isFinite(harga) || harga < 300000) {
+      const el = document.getElementById("errOHarga");
+      el.textContent = "Harga bulanan minimal Rp300.000.";
+      el.hidden = false;
+      valid = false;
+    }
+    if (!Number.isFinite(sisa) || sisa < 1) {
+      const el = document.getElementById("errOSisa");
+      el.textContent = "Jumlah kamar tersedia minimal 1.";
+      el.hidden = false;
+      valid = false;
+    }
+    if (aturan.length < 8) {
+      const el = document.getElementById("errOAturan");
+      el.textContent = "Jelaskan singkat peraturan kos dan keterangan listrik/air.";
+      el.hidden = false;
+      valid = false;
+    }
+
+    if (!valid) {
+      feedback.className = "form-feedback err";
+      feedback.textContent = "Periksa kembali kolom yang bertanda merah sebelum menerbitkan listing.";
+      feedback.hidden = false;
+      return;
+    }
+
+    const finalPromoText = promoText || (promoNominal > 0 ? `Potongan ${rupiah(promoNominal)} bulan 1` : "");
+    const deluxeHarga = Math.round((harga * 1.2) / 50000) * 50000;
+    const newKos = {
+      id: "kos-owner-" + Date.now(),
+      nama,
+      kota,
+      area,
+      tipe,
+      harga,
+      promoText: finalPromoText,
+      promoNominal: Math.max(0, promoNominal),
+      rating: null,
+      ulasan: 0,
+      sisa,
+      tema,
+      isUserAdded: true,
+      fasilitas: fasilitas.length ? fasilitas : ["wifi"],
+      aturan,
+      aturanDetail: [
+        "Listing ditambahkan langsung melalui Panel Pemilik di perangkat ini",
+        "Konfirmasi jam kedatangan dengan pemilik sebelum check-in"
+      ],
+      kamar: [
+        { nama: "Kamar Standar (3 x 3 m)", spec: "Kamar utama sesuai fasilitas terdaftar", harga },
+        { nama: "Kamar Lebih Luas (3,5 x 4 m)", spec: "Ukuran ruang lebih lega dengan sirkulasi jendela", harga: deluxeHarga }
+      ],
+      peta: {
+        jalan: "Jl. " + (area.split(",")[0] || kota),
+        utama: area.includes("dari") ? area.split("dari")[1].trim() : "Pusat " + kota,
+        jarak: "Akses utama",
+        sekitar: ["Minimarket terdekat", "Warung makan sekitar", "Akses kendaraan umum"]
+      }
+    };
+
+    customKos.unshift(newKos);
+    saveStore(KEYS.CUSTOM_KOS, customKos);
+    populateCitySelect();
+    renderPopularAreas();
+    renderOwnerListings();
+
+    document.getElementById("ownerForm").reset();
+    document.getElementById("oSisa").value = "4";
+    updateOwnerPreview();
+
+    feedback.className = "form-feedback ok";
+    feedback.innerHTML = `${escapeHtml(newKos.nama)} berhasil diterbitkan dan langsung muncul di Daftar Kos. <button type="button" class="btn btn-dark btn-sm" id="jumpNewKosBtn" style="margin-left:8px;margin-top:8px">Lihat di Daftar Kos</button>`;
+    feedback.hidden = false;
+    document.getElementById("jumpNewKosBtn").addEventListener("click", () => {
+      resetAllFiltersSilent();
+      switchView("beranda");
+      setTimeout(() => {
+        const katalog = document.getElementById("katalog");
+        if (katalog) katalog.scrollIntoView({ behavior: "smooth" });
+      }, 60);
+    });
+    showToast(`${newKos.nama} berhasil ditambahkan ke Daftar Kos.`);
+  }
+
+  function resetAllFiltersSilent() {
+    document.getElementById("searchForm").reset();
+    document.getElementById("fSort").value = "rekomendasi";
+    activeFacilities.clear();
+    document.querySelectorAll("#facilityChips .chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  }
+
+  function renderOwnerListings() {
+    const container = document.getElementById("ownerListings");
+    const empty = document.getElementById("ownerListingsEmpty");
+
+    if (customKos.length === 0) {
+      container.innerHTML = "";
+      empty.hidden = false;
+      return;
+    }
+
+    empty.hidden = true;
+    container.innerHTML = customKos.map((item) => {
+      const live = getKosById(item.id) || item;
+      return `<article class="owner-item">
+        <div class="owner-item-head">
+          <div>
+            <h4>${escapeHtml(live.nama)}</h4>
+            <p>${escapeHtml(live.kota)}, ${escapeHtml(live.area)} (${escapeHtml(live.tipe)})</p>
+            <p style="font-weight:700;color:var(--ink);margin-top:4px">${rupiah(live.harga)} / bulan</p>
+          </div>
+          <span class="badge-tipe">${escapeHtml(live.tipe)}</span>
+        </div>
+        <div class="owner-item-controls">
+          <div class="stock-stepper" role="group" aria-label="Atur sisa kamar ${escapeHtml(live.nama)}">
+            <button type="button" data-stock-dec="${escapeHtml(live.id)}" aria-label="Kurangi sisa kamar">-</button>
+            <span>Sisa ${live.sisa} kamar</span>
+            <button type="button" data-stock-inc="${escapeHtml(live.id)}" aria-label="Tambah sisa kamar">+</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost btn-sm" data-owner-view="${escapeHtml(live.id)}">Detail</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" data-owner-del="${escapeHtml(live.id)}">Hapus</button>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+
+    container.querySelectorAll("[data-stock-dec]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = getKosById(btn.dataset.stockDec);
+        if (!k) return;
+        stockOverrides[k.id] = Math.max(0, k.sisa - 1);
+        saveStore(KEYS.STOCK, stockOverrides);
+        renderOwnerListings();
+      });
+    });
+
+    container.querySelectorAll("[data-stock-inc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = getKosById(btn.dataset.stockInc);
+        if (!k) return;
+        stockOverrides[k.id] = k.sisa + 1;
+        saveStore(KEYS.STOCK, stockOverrides);
+        renderOwnerListings();
+      });
+    });
+
+    container.querySelectorAll("[data-owner-view]").forEach((btn) => {
+      btn.addEventListener("click", () => openDetailDialog(btn.dataset.ownerView, btn));
+    });
+
+    container.querySelectorAll("[data-owner-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.ownerDel;
+        const target = customKos.find((c) => c.id === id);
+        customKos = customKos.filter((c) => c.id !== id);
+        favorites.delete(id);
+        delete stockOverrides[id];
+        saveStore(KEYS.CUSTOM_KOS, customKos);
+        saveStore(KEYS.FAV, [...favorites]);
+        saveStore(KEYS.STOCK, stockOverrides);
+        populateCitySelect();
+        renderPopularAreas();
+        updateNavBadges();
+        renderOwnerListings();
+        showToast(`${target ? target.nama : "Listing"} dihapus dari daftar.`);
+      });
+    });
+  }
+
+  /* -----------------------------------------------------------
+     14. EVENT WIRING & BOOTSTRAP
+  ----------------------------------------------------------- */
+  function init() {
+    initFacilityChips();
+    populateCitySelect();
+    renderPopularAreas();
+    updateNavBadges();
+    updateOwnerPreview();
+    renderCatalog();
+
+    // Navigation clicks
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    document.querySelectorAll("[data-goto]").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.goto));
+    });
+
+    document.getElementById("logoLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      switchView("beranda");
+    });
+
+    document.getElementById("footerLogoLink").addEventListener("click", (e) => {
+      e.preventDefault();
+      switchView("beranda");
+    });
+
+    document.getElementById("headerCtaAdd").addEventListener("click", () => switchView("pemilik"));
+
+    // Search & Filters
+    document.getElementById("searchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      renderCatalog();
+      document.getElementById("katalog").scrollIntoView({ behavior: "smooth" });
+    });
+
+    document.getElementById("fKeyword").addEventListener("input", renderCatalog);
+    ["fKota", "fHarga", "fTipe", "fSort"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderCatalog);
+    });
+
+    document.getElementById("resetFilterBtn").addEventListener("click", resetAllFilters);
+    document.getElementById("resetInlineBtn").addEventListener("click", resetAllFilters);
+
+    // Detail dialog controls
+    document.getElementById("dCloseBtn").addEventListener("click", closeDetailDialog);
+    detailDialog.addEventListener("click", (e) => {
+      if (e.target === detailDialog) closeDetailDialog();
+    });
+    detailDialog.addEventListener("cancel", () => {
+      currentDialogKosId = null;
+    });
+
+    document.getElementById("dFavBtn").addEventListener("click", () => {
+      if (currentDialogKosId) toggleFavorite(currentDialogKosId);
+    });
+
+    document.getElementById("scrollToBookingBtn").addEventListener("click", () => {
+      const sec = document.getElementById("bookingSection");
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => {
+        const input = document.getElementById("bNama");
+        if (input && !document.getElementById("bookingForm").hidden) input.focus();
+      }, 220);
+    });
+
+    document.getElementById("bDurasi").addEventListener("change", () => {
+      const kos = getKosById(currentDialogKosId);
+      if (kos) updateBookingCalculator(kos);
+    });
+
+    document.getElementById("bookingForm").addEventListener("submit", handleBookingSubmit);
+
+    document.getElementById("vCopyBtn").addEventListener("click", (e) => {
+      const code = document.getElementById("vCode").textContent.trim();
+      copyToClipboard(code, e.currentTarget);
+    });
+
+    document.getElementById("vGoBookingsBtn").addEventListener("click", () => {
+      closeDetailDialog();
+      switchView("booking");
+    });
+
+    document.getElementById("vCloseBtn").addEventListener("click", closeDetailDialog);
+
+    // Owner panel controls
+    document.getElementById("ownerForm").addEventListener("submit", handleOwnerSubmit);
+    document.getElementById("ownerResetBtn").addEventListener("click", () => {
+      document.getElementById("ownerForm").reset();
+      document.getElementById("oSisa").value = "4";
+      clearOwnerErrors();
+      document.getElementById("ownerFeedback").hidden = true;
+      updateOwnerPreview();
+    });
+    document.getElementById("ownerThemePicker").addEventListener("change", updateOwnerPreview);
+    document.getElementById("ownerFacGrid").addEventListener("change", updateOwnerPreview);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
